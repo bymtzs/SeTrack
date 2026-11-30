@@ -1,6 +1,19 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { Check, Database, Download, HardDrive, Info, RotateCcw, Upload, Volume2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  Database,
+  Download,
+  HardDrive,
+  Info,
+  LogIn,
+  RotateCcw,
+  Trash2,
+  Upload,
+  Volume2,
+} from 'lucide-react';
 import { useApp } from '../lib/store';
+import { useAuth } from '../lib/auth';
 import { storageUsage } from '../lib/db';
 import type { BackupFile, Exercise, Session, Workout } from '../lib/types';
 import { formatDate, formatInt } from '../lib/utils';
@@ -72,10 +85,12 @@ export default function SettingsPage() {
     importBackup,
     resetEverything,
   } = useApp();
+  const { account, signOut, removeAccount } = useAuth();
   const toast = useToast();
   const fileInput = useRef<HTMLInputElement>(null);
   const [pendingBackup, setPendingBackup] = useState<BackupFile | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
   const [usage, setUsage] = useState<{ usage: number; quota: number } | null>(null);
   const [importError, setImportError] = useState('');
 
@@ -248,22 +263,63 @@ export default function SettingsPage() {
               <div className="h-full rounded-full bg-lime/70" style={{ width: `${Math.max(2, usagePct)}%` }} />
             </div>
             <p className="mt-1.5 text-[10px] text-neutral-600">
-              Seus dados ficam apenas neste navegador, sem conta ou servidor.
+              Seus dados ficam apenas neste navegador, dentro desta conta. Nenhum servidor recebe informações.
             </p>
           </div>
         </Card>
       </section>
 
       <section>
-        <SectionTitle>Zona de risco</SectionTitle>
-        <Card className="space-y-3 p-4">
-          <p className="text-[12px] leading-relaxed text-neutral-500">
-            Apagar os dados remove todos os treinos, sessões e preferências deste dispositivo. Exporte um backup
-            antes de continuar.
-          </p>
-          <Button variant="danger" size="sm" onClick={() => setConfirmReset(true)}>
-            <RotateCcw size={14} /> Apagar todos os dados
-          </Button>
+        <SectionTitle>Atenção e segurança</SectionTitle>
+        <Card className="space-y-4 border-amber-400/15 p-4">
+          <div className="flex items-start gap-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-amber-400/12 text-amber-300">
+              <AlertTriangle size={17} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[13px] font-semibold text-white">
+                {account ? 'Sua conta e seus dados ficam só neste dispositivo' : 'Seus dados ficam só neste dispositivo'}
+              </p>
+              <p className="mt-1 text-[11px] leading-relaxed text-neutral-500">
+                Limpar os dados do navegador apaga tudo, inclusive a conta. Exporte um backup antes de qualquer ação
+                abaixo — não há como desfazer.
+              </p>
+            </div>
+          </div>
+
+          {account ? (
+            <div className="space-y-2 rounded-xl border border-red-500/25 bg-red-500/[0.05] p-3">
+              <p className="text-[12px] font-semibold text-red-200">Excluir conta</p>
+              <p className="text-[11px] leading-relaxed text-neutral-400">
+                Remove a conta <strong className="text-neutral-200">{account.email}</strong> e todos os treinos,
+                sessões, preferências e respostas do perfil dela.
+              </p>
+              <Button variant="danger" size="sm" onClick={() => setConfirmDeleteAccount(true)}>
+                <Trash2 size={14} /> Excluir conta
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-2 rounded-xl border border-white/[0.06] bg-ink-900/60 p-3">
+              <p className="text-[12px] font-semibold text-white">Você está sem conta</p>
+              <p className="text-[11px] leading-relaxed text-neutral-400">
+                Crie uma conta para separar seus treinos de outras pessoas que usem este navegador.
+              </p>
+              <Button variant="secondary" size="sm" onClick={() => void signOut()}>
+                <LogIn size={14} /> Entrar ou criar conta
+              </Button>
+            </div>
+          )}
+
+          <div className="space-y-2 rounded-xl border border-white/[0.06] bg-ink-900/60 p-3">
+            <p className="text-[12px] font-semibold text-white">Apagar todos os dados</p>
+            <p className="text-[11px] leading-relaxed text-neutral-400">
+              Remove treinos, sessões e preferências {account ? 'desta conta' : 'deste dispositivo'}, mantendo a
+              conta criada.
+            </p>
+            <Button variant="danger" size="sm" onClick={() => setConfirmReset(true)}>
+              <RotateCcw size={14} /> Apagar todos os dados
+            </Button>
+          </div>
         </Card>
       </section>
 
@@ -324,6 +380,25 @@ export default function SettingsPage() {
           </div>
         ) : null}
       </Modal>
+
+      <ConfirmDialog
+        open={confirmDeleteAccount}
+        title="Excluir esta conta?"
+        message={
+          <>
+            A conta <strong>{account?.email}</strong> e todos os treinos, sessões e preferências dela serão removidos
+            deste dispositivo. Esta ação não pode ser desfeita — exporte um backup antes.
+          </>
+        }
+        confirmLabel="Excluir conta"
+        onCancel={() => setConfirmDeleteAccount(false)}
+        onConfirm={() => {
+          setConfirmDeleteAccount(false);
+          void removeAccount()
+            .then(() => toast.show('Conta excluída', 'info'))
+            .catch(() => toast.show('Não foi possível excluir a conta.', 'error'));
+        }}
+      />
 
       <ConfirmDialog
         open={confirmReset}

@@ -27,6 +27,7 @@ import {
   uid,
 } from '../lib/utils';
 import { warmupCalculatedLoad } from '../lib/warmup';
+import { checkRepsValue, checkWeightValue, exerciseWeightReference } from '../lib/insights';
 import {
   bestSet,
   exerciseDoneSets,
@@ -69,6 +70,12 @@ export default function ActiveSession() {
   } | null>(null);
   const [note, setNote] = useState('');
   const [highlighted, setHighlighted] = useState<string | null>(null);
+  const [numberWarning, setNumberWarning] = useState<{
+    title: string;
+    message: string;
+    revert: () => void;
+  } | null>(null);
+  const lastGoodNumbers = useRef<Map<string, number>>(new Map());
   const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const completedRef = useRef<Set<string> | null>(null);
   const highlightTimer = useRef<number | null>(null);
@@ -97,6 +104,20 @@ export default function ActiveSession() {
   useEffect(() => () => {
     if (highlightTimer.current) window.clearTimeout(highlightTimer.current);
   }, []);
+
+  // Guarda o valor de cada campo numérico antes da edição, para desfazer um
+  // número digitado errado quando o usuário escolhe conferir o aviso.
+  useEffect(() => {
+    if (!active) return;
+    for (const exercise of active.exercises) {
+      for (const set of exercise.sets) {
+        const weightKey = `${set.id}:w`;
+        const repsKey = `${set.id}:r`;
+        if (!lastGoodNumbers.current.has(weightKey)) lastGoodNumbers.current.set(weightKey, set.weight);
+        if (!lastGoodNumbers.current.has(repsKey)) lastGoodNumbers.current.set(repsKey, set.reps);
+      }
+    }
+  }, [active]);
 
   const lastPerformance = useMemo(() => {
     const map = new Map<string, { weight: number; reps: number; date: number }>();
@@ -171,6 +192,36 @@ export default function ActiveSession() {
       ...session,
       exercises: session.exercises.map((ex) => (ex.id === exerciseId ? { ...ex, ...patch } : ex)),
     }));
+  };
+
+  const reviewWeight = (exercise: SessionExercise, set: LoggedSet, value: number) => {
+    const key = `${set.id}:w`;
+    const check = checkWeightValue(value, exerciseWeightReference(sessions, exercise.name));
+    if (!check.suspicious) {
+      lastGoodNumbers.current.set(key, value);
+      return;
+    }
+    const previous = lastGoodNumbers.current.get(key) ?? set.weight;
+    setNumberWarning({
+      title: 'Conferir carga realizada?',
+      message: check.message,
+      revert: () => patchSet(exercise.id, set.id, { weight: previous }),
+    });
+  };
+
+  const reviewReps = (exercise: SessionExercise, set: LoggedSet, value: number) => {
+    const key = `${set.id}:r`;
+    const check = checkRepsValue(value, setPlannedReps(set));
+    if (!check.suspicious) {
+      lastGoodNumbers.current.set(key, value);
+      return;
+    }
+    const previous = lastGoodNumbers.current.get(key) ?? set.reps;
+    setNumberWarning({
+      title: 'Conferir repetições?',
+      message: check.message,
+      revert: () => patchSet(exercise.id, set.id, { reps: previous }),
+    });
   };
 
   const toggleSet = (exercise: SessionExercise, set: LoggedSet, setIndex: number) => {
@@ -524,6 +575,8 @@ export default function ActiveSession() {
                           dense
                           value={set.weight}
                           onChange={(value) => patchSet(exercise.id, set.id, { weight: value })}
+                          onFocusValue={(value) => lastGoodNumbers.current.set(`${set.id}:w`, value)}
+                          onCommit={(value) => reviewWeight(exercise, set, value)}
                           min={0}
                           max={1000}
                           step={2.5}
@@ -536,6 +589,8 @@ export default function ActiveSession() {
                           dense
                           value={set.reps}
                           onChange={(value) => patchSet(exercise.id, set.id, { reps: value })}
+                          onFocusValue={(value) => lastGoodNumbers.current.set(`${set.id}:r`, value)}
+                          onCommit={(value) => reviewReps(exercise, set, value)}
                           min={0}
                           max={500}
                           step={1}
@@ -707,6 +762,24 @@ export default function ActiveSession() {
           if (removeSetTarget) removeSet(removeSetTarget.exercise, removeSetTarget.set.id);
           setRemoveSetTarget(null);
         }}
+      />
+
+      <ConfirmDialog
+        open={numberWarning !== null}
+        danger={false}
+        title={numberWarning?.title ?? 'Conferir valor'}
+        message={
+          <>
+            {numberWarning?.message} Se estiver certo, mantenha o valor registrado.
+          </>
+        }
+        confirmLabel="Manter valor"
+        cancelLabel="Conferir"
+        onCancel={() => {
+          numberWarning?.revert();
+          setNumberWarning(null);
+        }}
+        onConfirm={() => setNumberWarning(null)}
       />
 
       <ConfirmDialog

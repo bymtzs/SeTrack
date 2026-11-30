@@ -26,6 +26,7 @@ import {
   uid,
 } from '../lib/utils';
 import { newExercise, newSet } from '../lib/factories';
+import { checkWeightValue, exerciseWeightReference } from '../lib/insights';
 import { WarmupSection } from '../components/WarmupSection';
 import {
   Badge,
@@ -48,7 +49,7 @@ type SaveStatus = 'idle' | 'saving' | 'saved';
 
 export default function WorkoutEditor() {
   const { id } = useParams<{ id: string }>();
-  const { workouts, active, saveWorkout, deleteWorkout, startSession } = useApp();
+  const { workouts, sessions, active, saveWorkout, deleteWorkout, startSession } = useApp();
   const workout = workouts.find((w) => w.id === id) ?? null;
   const navigate = useNavigate();
   const toast = useToast();
@@ -68,6 +69,12 @@ export default function WorkoutEditor() {
   } | null>(null);
   const [copyWarmupsFor, setCopyWarmupsFor] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [numberWarning, setNumberWarning] = useState<{
+    title: string;
+    message: string;
+    revert: () => void;
+  } | null>(null);
+  const lastGoodNumbers = useRef<Map<string, number>>(new Map());
 
   const draftRef = useRef<Workout | null>(null);
   const savedRef = useRef<string>('');
@@ -87,6 +94,17 @@ export default function WorkoutEditor() {
 
   useEffect(() => {
     draftRef.current = draft;
+  }, [draft]);
+
+  // Último valor aceito de cada carga planejada, para poder desfazer um aviso.
+  useEffect(() => {
+    if (!draft) return;
+    for (const exercise of draft.exercises) {
+      for (const set of exercise.sets) {
+        const key = `${set.id}:w`;
+        if (!lastGoodNumbers.current.has(key)) lastGoodNumbers.current.set(key, set.weight);
+      }
+    }
   }, [draft]);
 
   useEffect(() => {
@@ -146,6 +164,24 @@ export default function WorkoutEditor() {
           }
         : prev,
     );
+  };
+
+  const reviewPlanWeight = (exercise: Exercise, setId: string, value: number) => {
+    const key = `${setId}:w`;
+    const check = checkWeightValue(value, exerciseWeightReference(sessions, exercise.name));
+    if (!check.suspicious) {
+      lastGoodNumbers.current.set(key, value);
+      return;
+    }
+    const previous = lastGoodNumbers.current.get(key) ?? value;
+    setNumberWarning({
+      title: 'Conferir carga planejada?',
+      message: check.message,
+      revert: () =>
+        patchExercise(exercise.id, {
+          sets: exercise.sets.map((s) => (s.id === setId ? { ...s, weight: previous } : s)),
+        }),
+    });
   };
 
   const moveExercise = (index: number, direction: -1 | 1) => {
@@ -435,6 +471,8 @@ export default function WorkoutEditor() {
                                     sets: exercise.sets.map((s) => (s.id === set.id ? { ...s, weight: value } : s)),
                                   })
                                 }
+                                onFocusValue={(value) => lastGoodNumbers.current.set(`${set.id}:w`, value)}
+                                onCommit={(value) => reviewPlanWeight(exercise, set.id, value)}
                                 min={0}
                                 max={1000}
                                 step={2.5}
@@ -594,6 +632,24 @@ export default function WorkoutEditor() {
           }}
         />
       ) : null}
+
+      <ConfirmDialog
+        open={numberWarning !== null}
+        danger={false}
+        title={numberWarning?.title ?? 'Conferir carga'}
+        message={
+          <>
+            {numberWarning?.message} Se estiver certo, mantenha o valor.
+          </>
+        }
+        confirmLabel="Manter valor"
+        cancelLabel="Conferir"
+        onCancel={() => {
+          numberWarning?.revert();
+          setNumberWarning(null);
+        }}
+        onConfirm={() => setNumberWarning(null)}
+      />
 
       <ConfirmDialog
         open={deleteExercise !== null}

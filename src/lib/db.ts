@@ -1,22 +1,27 @@
-import type { Session, Workout } from './types';
+import type { Session, Settings, Workout } from './types';
 
-const DB_NAME = 'fittrack';
+/**
+ * Cada conta tem seu próprio banco IndexedDB (`settrack-user-<id>`), o que
+ * garante isolamento total entre perfis deste dispositivo. O banco antigo
+ * (`fittrack`) continua sendo o modo "sem conta" e nunca é apagado.
+ */
+export const LEGACY_DB_NAME = 'fittrack';
 const DB_VERSION = 1;
 
 const STORE_WORKOUTS = 'workouts';
 const STORE_SESSIONS = 'sessions';
 const STORE_META = 'meta';
 
+let currentDbName = LEGACY_DB_NAME;
 let dbPromise: Promise<IDBDatabase> | null = null;
 
-function openDb(): Promise<IDBDatabase> {
-  if (dbPromise) return dbPromise;
-  dbPromise = new Promise((resolve, reject) => {
+function openDbFor(dbName: string): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') {
       reject(new Error('Este navegador não suporta armazenamento local (IndexedDB).'));
       return;
     }
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    const request = indexedDB.open(dbName, DB_VERSION);
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE_WORKOUTS)) {
@@ -34,7 +39,22 @@ function openDb(): Promise<IDBDatabase> {
     request.onerror = () => reject(request.error ?? new Error('Falha ao abrir o banco local.'));
     request.onblocked = () => reject(new Error('O banco local está bloqueado por outra aba.'));
   });
+}
+
+function openDb(): Promise<IDBDatabase> {
+  if (!dbPromise) dbPromise = openDbFor(currentDbName);
   return dbPromise;
+}
+
+/** Troca o banco ativo (conta atual) sem perder a referência do anterior. */
+export function selectDatabase(dbName: string): void {
+  if (dbName === currentDbName) return;
+  currentDbName = dbName;
+  dbPromise = null;
+}
+
+export function currentDatabaseName(): string {
+  return currentDbName;
 }
 
 function requestToPromise<T>(request: IDBRequest<T>): Promise<T> {
@@ -72,6 +92,27 @@ async function withStore<T>(
       settled = true;
       reject(tx.error ?? new Error('Operação cancelada no armazenamento local.'));
     };
+  });
+}
+
+function readStore<T>(db: IDBDatabase, storeName: string): Promise<T[]> {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readonly');
+    const request = tx.objectStore(storeName).getAll();
+    request.onsuccess = () => resolve(request.result as T[]);
+    request.onerror = () => reject(request.error ?? new Error('Falha ao ler o armazenamento local.'));
+  });
+}
+
+function readMeta<T>(db: IDBDatabase, key: string): Promise<T | null> {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_META, 'readonly');
+    const request = tx.objectStore(STORE_META).get(key);
+    request.onsuccess = () => {
+      const record = request.result as { key: string; value: T } | undefined;
+      resolve(record ? record.value : null);
+    };
+    request.onerror = () => reject(request.error ?? new Error('Falha ao ler o armazenamento local.'));
   });
 }
 
@@ -158,4 +199,35 @@ export async function storageUsage(): Promise<{ usage: number; quota: number } |
   } catch {
     return null;
   }
+}
+
+/** Lê um banco específico sem alterar o banco ativo (usado na migração). */
+export async function readNamedDatabase(
+  dbName: string,
+): Promise<{ workouts: Workout[]; sessions: Session[]; settings: Settings | null }> {
+  const db = await openDbFor(dbName);
+  try {
+    const [workouts, sessions, settings] = await Promise.all([
+      readStore<Workout>(db, STORE_WORKOUTS),
+      readStore<Session>(db, STORE_SESSIONS),
+      readMeta<Settings>(db, 'settings'),
+    ]);
+    return { workouts, sessions, settings };
+  } finally {
+    db.close();
+  }
+}
+
+/** Remove o banco de uma conta (exclusão de conta). */
+export function deleteNamedDatabase(dbName: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (dbName === currentDbName) {
+      dbPromise?.then((db) => db.close()).catch(() => undefined);
+      dbPromise = null;
+    }
+    const request = indexedDB.deleteDatabase(dbName);
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error ?? new Error('Falha ao remover os dados da conta.'));
+    request.onblocked = () => resolve();
+  });
 }

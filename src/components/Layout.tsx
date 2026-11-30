@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { CalendarDays, Dumbbell, Home, LineChart, Settings, Timer } from 'lucide-react';
+import { CalendarDays, Dumbbell, Home, LineChart, Settings, Timer, UserRound } from 'lucide-react';
 import { useApp } from '../lib/store';
 
 const navItems = [
@@ -9,6 +9,7 @@ const navItems = [
   { to: '/treino', label: 'Treino', icon: Timer, exact: true },
   { to: '/historico', label: 'Histórico', icon: CalendarDays, exact: false },
   { to: '/evolucao', label: 'Evolução', icon: LineChart, exact: false },
+  { to: '/conta', label: 'Conta', icon: UserRound, exact: true },
   { to: '/config', label: 'Ajustes', icon: Settings, exact: true },
 ];
 
@@ -121,7 +122,7 @@ export function Layout({ children }: { children: ReactNode }) {
               to={item.to}
               end={item.exact}
               className={({ isActive }) =>
-                `relative flex flex-1 flex-col items-center gap-1 pb-2 pt-2.5 text-[10px] font-medium transition-colors ${
+                `relative flex flex-1 flex-col items-center gap-1 pb-2 pt-2.5 text-[9px] font-medium transition-colors sm:text-[10px] ${
                   isActive ? 'text-lime' : 'text-neutral-500'
                 }`
               }
@@ -129,7 +130,7 @@ export function Layout({ children }: { children: ReactNode }) {
               {({ isActive }) => (
                 <>
                   <span className="relative">
-                    <item.icon size={20} strokeWidth={isActive ? 2.4 : 1.8} />
+                    <item.icon size={18} strokeWidth={isActive ? 2.4 : 1.8} />
                     {item.to === '/treino' && active ? (
                       <span className="absolute -right-1 -top-0.5 h-1.5 w-1.5 rounded-full bg-lime animate-pulse-ring" />
                     ) : null}

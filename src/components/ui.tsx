@@ -173,6 +173,8 @@ export function Field({
 export function NumberStepper({
   value,
   onChange,
+  onCommit,
+  onFocusValue,
   min = 0,
   max = 9999,
   step = 1,
@@ -183,6 +185,10 @@ export function NumberStepper({
 }: {
   value: number;
   onChange: (value: number) => void;
+  /** Chamado ao sair do campo, depois de aplicar o valor digitado. */
+  onCommit?: (value: number) => void;
+  /** Chamado ao focar o campo, com o valor atual (inclui ajustes de +/–). */
+  onFocusValue?: (value: number) => void;
   min?: number;
   max?: number;
   step?: number;
@@ -202,6 +208,7 @@ export function NumberStepper({
     const parsed = clamp(toNumber(raw, min), min, max);
     onChange(parsed);
     setDraft(String(parsed));
+    onCommit?.(parsed);
   };
 
   const bump = (delta: number) => {
@@ -239,6 +246,7 @@ export function NumberStepper({
             value={draft}
             onFocus={() => {
               focused.current = true;
+              onFocusValue?.(value);
             }}
             onBlur={() => {
               focused.current = false;
@@ -261,6 +269,7 @@ export function NumberStepper({
             value={draft}
             onFocus={() => {
               focused.current = true;
+              onFocusValue?.(value);
             }}
             onBlur={() => {
               focused.current = false;

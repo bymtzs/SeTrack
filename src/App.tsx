@@ -1,10 +1,16 @@
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Dumbbell, RefreshCw } from 'lucide-react';
 import { AppProvider, useApp } from './lib/store';
+import { AuthProvider, useAuth } from './lib/auth';
+import { LEGACY_DB_NAME, selectDatabase } from './lib/db';
+import { accountDatabaseName } from './lib/accounts';
 import { RestTimerProvider } from './lib/timer';
 import { Layout } from './components/Layout';
 import { RestTimerDock } from './components/RestTimerDock';
+import { LegacyImportPrompt } from './components/LegacyImportPrompt';
 import { Button, ToastProvider } from './components/ui';
+import AuthScreen from './pages/Auth';
 import Dashboard from './pages/Dashboard';
 import Workouts from './pages/Workouts';
 import WorkoutEditor from './pages/WorkoutEditor';
@@ -14,21 +20,51 @@ import History from './pages/History';
 import HistoryDetail from './pages/HistoryDetail';
 import Progress from './pages/Progress';
 import SettingsPage from './pages/Settings';
+import Onboarding from './pages/Onboarding';
+import Profile from './pages/Profile';
+import Account from './pages/Account';
+import { loadProfile } from './lib/profile';
 
 export default function App() {
   return (
-    <AppProvider>
+    <AuthProvider>
       <ToastProvider>
-        <RestTimerProvider>
-          <Shell />
-        </RestTimerProvider>
+        <AuthGate />
       </ToastProvider>
+    </AuthProvider>
+  );
+}
+
+function AuthGate() {
+  const { ready, session } = useAuth();
+
+  if (!ready) return <Splash />;
+  if (!session) return <AuthScreen />;
+
+  const accountId = 'accountId' in session ? session.accountId : null;
+  const dbName = accountId ? accountDatabaseName(accountId) : LEGACY_DB_NAME;
+  selectDatabase(dbName);
+
+  return (
+    <AppProvider key={dbName}>
+      <RestTimerProvider>
+        <Shell />
+      </RestTimerProvider>
     </AppProvider>
   );
 }
 
 function Shell() {
-  const { ready, loadError, reload } = useApp();
+  const { ready, loadError, reload, settings, updateSettings } = useApp();
+  const { account } = useAuth();
+  const prefilledName = useRef(false);
+
+  // Usa o nome da conta como nome no app no primeiro acesso desta conta.
+  useEffect(() => {
+    if (!ready || !account || prefilledName.current) return;
+    prefilledName.current = true;
+    if (!settings.name.trim()) updateSettings({ name: account.name });
+  }, [ready, account, settings.name, updateSettings]);
 
   if (!ready) return <Splash />;
 
@@ -60,6 +96,7 @@ function Shell() {
 
   return (
     <HashRouter>
+      <OnboardingGate />
       <Layout>
         <Routes>
           <Route path="/" element={<Dashboard />} />
@@ -71,12 +108,38 @@ function Shell() {
           <Route path="/historico/:id" element={<HistoryDetail />} />
           <Route path="/evolucao" element={<Progress />} />
           <Route path="/config" element={<SettingsPage />} />
+          <Route path="/perfil" element={<Profile />} />
+          <Route path="/conta" element={<Account />} />
+          <Route path="/bem-vindo" element={<Onboarding />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>
       <RestTimerDock />
+      <LegacyImportPrompt />
     </HashRouter>
   );
+}
+
+function OnboardingGate() {
+  const { account } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (!account) return;
+    if (location.pathname === '/bem-vindo') return;
+    let cancelled = false;
+    void loadProfile().then((profile) => {
+      if (!cancelled && !profile.onboardingDone) navigate('/bem-vindo', { replace: true });
+    });
+    return () => {
+      cancelled = true;
+    };
+    // roda uma vez por conta/dispositivo, não a cada navegação
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account?.id, navigate]);
+
+  return null;
 }
 
 function Splash() {
