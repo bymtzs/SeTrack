@@ -1,0 +1,13 @@
+node_modules
+dist
+dist-ssr
+*.local
+.DS_Store
+.vite
+
+# arquivos locais do Freebuff (anexos e config da sessão)
+.cloud-attachments/
+.freebuff/
+
+# artefatos de build do TypeScript
+*.tsbuildinfo

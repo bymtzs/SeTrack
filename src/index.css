@@ -1,0 +1,85 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --accent: #c6f94e;
+}
+
+@layer base {
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    background-color: #08090a;
+  }
+
+  body {
+    @apply bg-ink-950 text-neutral-100 font-sans antialiased;
+    min-height: 100vh;
+    overscroll-behavior-y: none;
+    text-rendering: optimizeLegibility;
+  }
+
+  #root {
+    min-height: 100vh;
+  }
+
+  input[type='number']::-webkit-outer-spin-button,
+  input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type='number'] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  ::selection {
+    background: rgba(198, 249, 78, 0.28);
+  }
+
+  :focus-visible {
+    outline: 2px solid rgba(198, 249, 78, 0.65);
+    outline-offset: 2px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #2e3236;
+    border-radius: 999px;
+  }
+}
+
+@layer components {
+  .card-surface {
+    @apply rounded-2.5xl border border-white/[0.06] bg-ink-850;
+  }
+
+  .hide-scrollbar {
+    scrollbar-width: none;
+  }
+
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .grain {
+    background-image: radial-gradient(circle at 20% -10%, rgba(198, 249, 78, 0.09), transparent 45%);
+  }
+}
