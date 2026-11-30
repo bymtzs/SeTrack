@@ -143,7 +143,7 @@ export default function SettingsPage() {
             <Input
               value={settings.name}
               onChange={(event) => updateSettings({ name: event.target.value })}
-              placeholder="Ex: Matheus"
+              placeholder="Como quer ser chamado"
               maxLength={40}
             />
           </Field>

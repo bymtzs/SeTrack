@@ -5,6 +5,18 @@ dist-ssr
 .DS_Store
 .vite
 
+# segredos e variáveis de ambiente (nunca versionar)
+.env
+.env.*
+!.env.example
+.vars
+*.pem
+*.key
+
+# logs e arquivos de sistema
+*.log
+Thumbs.db
+
 # arquivos locais do Freebuff (anexos e config da sessão)
 .cloud-attachments/
 .freebuff/
