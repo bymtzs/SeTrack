@@ -475,9 +475,13 @@ export default function ActiveSession() {
                           <Flame size={10} /> Séries de reconhecimento
                         </span>
                         <span className="text-[10px] tabular-nums text-neutral-500">
-                          {warmupsDone}/{warmups.length} · não conta no volume
+                          {warmupsDone}/{warmups.length} · aquecimento
                         </span>
                       </div>
+                      <p className="mb-1.5 px-1 text-[9px] leading-relaxed text-neutral-500">
+                        Aquecimento antes das séries efetivas: prepare a técnica e as articulações com carga mais leve.
+                        Não conta no volume do treino.
+                      </p>
                       <div className="space-y-1">
                         {warmups.map((warmup, warmupIndex) => (
                           <div
@@ -723,7 +727,7 @@ export default function ActiveSession() {
                   <span className="shrink-0 tabular-nums text-neutral-500">
                     {exerciseDoneSets(ex)}/{ex.sets.length} séries
                     {(ex.warmups?.length ?? 0) > 0
-                      ? ` · ${ex.warmups?.filter((warmup) => warmup.done).length ?? 0} séries de reconhecimento`
+                      ? ` · ${ex.warmups?.filter((warmup) => warmup.done).length ?? 0} séries de aquecimento`
                       : ''}
                   </span>
                 </div>

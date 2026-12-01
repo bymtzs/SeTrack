@@ -1,16 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   CalendarDays,
+  Camera,
   Database,
   Layers,
   LogIn,
   LogOut,
   ShieldCheck,
   Target,
+  Trash2,
   UserRound,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
+import { fileToAvatar } from '../lib/avatar';
 import { useApp } from '../lib/store';
 import { LEGACY_DB_NAME, readNamedDatabase } from '../lib/db';
 import type { Session, Workout } from '../lib/types';
@@ -25,12 +28,14 @@ import {
 } from '../lib/profile';
 
 export default function Account() {
-  const { account, signOut } = useAuth();
+  const { account, signOut, setAvatar } = useAuth();
   const { workouts, sessions, importBackup } = useApp();
   const toast = useToast();
   const [profile, setProfile] = useState<ProfileAnswers | null>(null);
   const [legacyPending, setLegacyPending] = useState<{ workouts: Workout[]; sessions: Session[] } | null>(null);
   const [copyOpen, setCopyOpen] = useState(false);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     void loadProfile().then(setProfile);
@@ -59,6 +64,30 @@ export default function Account() {
     };
   }, [account, workouts, sessions]);
 
+  const handleAvatarFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setAvatarBusy(true);
+    try {
+      const dataUrl = await fileToAvatar(file);
+      await setAvatar(dataUrl);
+      toast.show('Foto de perfil atualizada');
+    } catch (error) {
+      toast.show(error instanceof Error ? error.message : 'Não foi possível usar esta imagem.', 'error');
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
+  const clearAvatar = () => {
+    setAvatarBusy(true);
+    void setAvatar(null)
+      .then(() => toast.show('Foto removida', 'info'))
+      .catch(() => toast.show('Não foi possível remover a foto.', 'error'))
+      .finally(() => setAvatarBusy(false));
+  };
+
   const initials = (account?.name || 'S').trim().charAt(0).toUpperCase();
   const level = experienceLabel(profile?.experience);
   const goal = profile?.primaryGoal ? goalLabel(profile.primaryGoal) : null;
@@ -75,15 +104,44 @@ export default function Account() {
         {account ? (
           <>
             <div className="flex items-center gap-3">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-lime/12 text-[18px] font-bold text-lime">
-                {initials}
-              </span>
+              {account.avatar ? (
+                <img
+                  src={account.avatar}
+                  alt={`Foto de perfil de ${account.name}`}
+                  className="h-14 w-14 shrink-0 rounded-2xl border border-white/10 object-cover"
+                />
+              ) : (
+                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-lime/12 text-[18px] font-bold text-lime">
+                  {initials}
+                </span>
+              )}
               <div className="min-w-0">
                 <p className="truncate text-[16px] font-semibold text-white">{account.name}</p>
                 <p className="truncate text-[12px] text-neutral-400">{account.email}</p>
               </div>
             </div>
-            <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="secondary" onClick={() => avatarInputRef.current?.click()} loading={avatarBusy}>
+                <Camera size={13} /> {account.avatar ? 'Trocar foto' : 'Adicionar foto'}
+              </Button>
+              {account.avatar ? (
+                <Button size="sm" variant="ghost" onClick={clearAvatar} disabled={avatarBusy}>
+                  <Trash2 size={13} /> Remover foto
+                </Button>
+              ) : null}
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                aria-label="Escolher imagem de perfil"
+                onChange={(event) => void handleAvatarFile(event)}
+              />
+            </div>
+            <p className="mt-2 text-[10px] leading-relaxed text-neutral-600">
+              A foto fica salva apenas neste dispositivo, dentro desta conta.
+            </p>
+            <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
               <MiniStat label="Treinos" value={String(workouts.length)} />
               <MiniStat label="Sessões" value={String(sessions.length)} />
               <MiniStat

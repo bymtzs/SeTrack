@@ -28,6 +28,8 @@ export type Account = {
   recoverySalt: string;
   recoveryHash: string;
   createdAt: number;
+  /** Foto de perfil (data URL), guardada apenas neste dispositivo. */
+  avatar?: string;
 };
 
 export type AccountSession = { accountId: string } | { guest: true };
@@ -424,6 +426,16 @@ export async function resetPasswordWithRecovery(
   const updated: Account = { ...account, salt, hash, recoverySalt, recoveryHash };
   await putAccount(updated);
   return { account: updated, recoveryCode };
+}
+
+export async function setAccountAvatar(accountId: string, avatar: string | null): Promise<Account | null> {
+  const account = await getAccountById(accountId);
+  if (!account) return null;
+  const updated: Account = { ...account };
+  if (avatar) updated.avatar = avatar;
+  else delete updated.avatar;
+  await putAccount(updated);
+  return updated;
 }
 
 export async function deleteAccountAndData(accountId: string): Promise<void> {

@@ -7,6 +7,16 @@ export const WARMUP_BASIS_LABEL: Record<WarmupBasis, string> = {
   '1rm': '1RM',
 };
 
+/**
+ * Explicação curta reutilizada onde o termo aparece: o nome "séries de
+ * reconhecimento" é mantido, mas fica claro que são as séries de aquecimento.
+ */
+export const WARMUP_EXPLANATION =
+  'Séries de reconhecimento são as séries de aquecimento: carga mais leve, feitas antes das séries efetivas para preparar a técnica e as articulações. Elas não entram no volume do treino.';
+
+/** Versão curta, para espaços apertados. */
+export const WARMUP_HINT = 'aquecimento, fora do volume';
+
 /** Descrição dinâmica exibida abaixo da seleção de referência. */
 export const WARMUP_BASIS_DESCRIPTION: Record<WarmupBasis, string> = {
   work: 'Calculando com base no peso planejado para suas séries principais.',

@@ -213,7 +213,7 @@ export default function HistoryDetail() {
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/12 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.14em] text-amber-300">
                       <Flame size={10} /> Séries de reconhecimento
                     </span>
-                    <span className="text-[9px] text-neutral-500">não conta no volume</span>
+                    <span className="text-[9px] text-neutral-500">aquecimento · não conta no volume</span>
                   </div>
                   <div className="space-y-0.5">
                     {exercise.warmups.map((warmup, warmupIndex) => (

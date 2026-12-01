@@ -383,7 +383,9 @@ export default function WorkoutEditor() {
                         {summaryReps} reps ·{' '}
                         {summaryWeights.join(' / ')} · {formatRestTime(exercise.restSec)}
                         {warmups.length > 0
-                          ? ` · ${warmups.length} ${warmups.length === 1 ? 'série' : 'séries'} de reconhecimento`
+                          ? ` · ${warmups.length} ${
+                              warmups.length === 1 ? 'série' : 'séries'
+                            } de reconhecimento (aquecimento)`
                           : ''}
                       </span>
                     </span>
@@ -732,7 +734,7 @@ function CopyWarmupsModal({
       open
       onClose={onClose}
       title="Copiar séries de reconhecimento"
-      description="Reaproveite as séries de reconhecimento de um exercício de qualquer treino."
+      description="Reaproveite as séries de aquecimento de um exercício de qualquer treino."
       size="sm"
     >
       {options.length === 0 ? (

@@ -11,6 +11,7 @@ import {
   maxSetWeight,
   warmupLoad,
 } from '../lib/utils';
+import { WARMUP_EXPLANATION } from '../lib/warmup';
 import { BackLink, Button, Card, ConfirmDialog, EmptyState, useToast } from '../components/ui';
 
 /** Somente leitura: mostra o planejamento do treino sem permitir edição. */
@@ -111,7 +112,7 @@ export default function WorkoutPlan() {
         </h2>
         <p className="px-1 text-[10px] leading-relaxed text-neutral-600">
           Cargas planejadas. O que for realizado no treino é registrado no histórico, separado do
-          planejamento.
+          planejamento. {WARMUP_EXPLANATION}
         </p>
 
         {workout.exercises.length === 0 ? (
@@ -225,7 +226,7 @@ export default function WorkoutPlan() {
                     <span>
                       Volume planejado: <span className="text-neutral-400">{formatInt(plannedVolume)} kg</span>
                     </span>
-                    {warmups.length > 0 ? <span>Reconhecimento fora do volume</span> : null}
+                    {warmups.length > 0 ? <span>Reconhecimento (aquecimento) fora do volume</span> : null}
                   </div>
                   {exercise.notes ? (
                     <p className="mt-2 rounded-lg bg-white/[0.03] px-2 py-1.5 text-[11px] leading-relaxed text-neutral-400">

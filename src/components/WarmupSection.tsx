@@ -5,6 +5,7 @@ import { newWarmup, nextWarmupPercent } from '../lib/factories';
 import {
   WARMUP_BASIS_DESCRIPTION,
   WARMUP_BASIS_LABEL,
+  WARMUP_EXPLANATION,
   warmupCalculatedLoad,
   warmupReferenceValue,
 } from '../lib/warmup';
@@ -17,9 +18,10 @@ const TIPS: Record<WarmupBasis, { title: string; body: ReactNode }> = {
     title: 'O que é carga de trabalho?',
     body: (
       <>
-        <p>
+                    <p>
           É o peso que você pretende utilizar nas suas séries principais (séries efetivas) deste
-          exercício. As séries de reconhecimento serão calculadas como uma porcentagem desse peso.
+          exercício. As séries de reconhecimento (aquecimento) serão calculadas como uma porcentagem
+          desse peso.
         </p>
         <p className="mt-2 font-medium text-neutral-300">Exemplo — carga de trabalho de 80 kg</p>
         <ul className="mt-0.5 space-y-0.5 tabular-nums">
@@ -167,9 +169,11 @@ export function WarmupSection({
           <Flame size={10} /> Séries de reconhecimento
         </span>
         <span className="text-[10px] tabular-nums text-neutral-500">
-          {warmups.length} {warmups.length === 1 ? 'série' : 'séries'} · não contam no volume
+          {warmups.length} {warmups.length === 1 ? 'série' : 'séries'} · aquecimento
         </span>
       </div>
+
+      <p className="mt-1.5 text-[10px] leading-relaxed text-neutral-500">{WARMUP_EXPLANATION}</p>
 
       <div ref={referenceRef} className="mt-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -321,7 +325,7 @@ export function WarmupSection({
       ) : (
         <p className="mt-2 text-[11px] leading-relaxed text-neutral-500">
           Nenhuma série de reconhecimento. Adicione percentuais (ex: 40%, 60%, 80%) para aquecer antes
-          das séries efetivas.
+          das séries efetivas — são as suas séries de aquecimento.
         </p>
       )}
 

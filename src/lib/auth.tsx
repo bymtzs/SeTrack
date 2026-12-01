@@ -22,6 +22,7 @@ type AuthContextValue = {
   signOut: () => Promise<void>;
   continueAsGuest: () => Promise<void>;
   resetPassword: (email: string, code: string, password: string) => Promise<string>;
+  setAvatar: (avatar: string | null) => Promise<void>;
   removeAccount: () => Promise<void>;
 };
 
@@ -102,6 +103,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return result.recoveryCode;
   }, []);
 
+  const setAvatar = useCallback(
+    async (avatar: string | null) => {
+      if (!account) return;
+      const updated = await accountStore.setAccountAvatar(account.id, avatar);
+      if (updated) setAccount(updated);
+    },
+    [account],
+  );
+
   const removeAccount = useCallback(async () => {
     if (!account) return;
     const dbName = accountDatabaseName(account.id);
@@ -123,9 +133,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut,
       continueAsGuest,
       resetPassword,
+      setAvatar,
       removeAccount,
     }),
-    [ready, session, account, signUp, signIn, activate, signOut, continueAsGuest, resetPassword, removeAccount],
+    [
+      ready,
+      session,
+      account,
+      signUp,
+      signIn,
+      activate,
+      signOut,
+      continueAsGuest,
+      resetPassword,
+      setAvatar,
+      removeAccount,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
