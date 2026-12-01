@@ -126,7 +126,7 @@ bun run typecheck # apenas checagem de tipos
 
 ## 4. Funcionalidades, em ordem de construção
 
-O desenvolvimento aconteceu em quatro commits, cada um com um objetivo claro.
+O desenvolvimento aconteceu em oito commits, cada um com um objetivo claro.
 
 ### 4.1. Primeira versão — app de treinos + PWA (`0b003b3`)
 
@@ -289,8 +289,22 @@ Registro das armadilhas reais deste projeto, para não repetir o erro.
 11. **Sessão/cronômetro perdidos ao recarregar.**
     Solução: sessão ativa e estado do cronômetro são gravados em `meta` no banco da conta e restaurados ao abrir.
 
-12. **Aviso de Node 20 nas actions do GitHub Pages (pendente).**
-    É apenas um aviso de depreciação; o deploy funciona. Quando quiser, atualizar as actions no workflow.
+12. **Aviso de Node 20 nas actions do GitHub Pages.**
+    Era apenas um aviso de depreciação e o deploy funcionava. Solução: actions atualizadas para
+    `actions/checkout@v5`, `actions/configure-pages@v6`, `actions/upload-pages-artifact@v5` e
+    `actions/deploy-pages@v5` (commit `67b7453`), sem o aviso nos logs.
+
+13. **Nome pessoal exposto no repositório público.**
+    O campo de nome em Ajustes usava o placeholder "Ex: Matheus". Solução: texto neutro ("Como quer ser
+    chamado") e `.gitignore` ampliado para `.env`, chaves e logs (commit `1d752c8`).
+
+14. **Caminho pessoal do Windows vazando na documentação.**
+    A seção 9.2 trazia um caminho absoluto com o nome de usuário do Windows. Solução: comando relativo, que
+    funciona em qualquer máquina sem expor o nome de usuário (commit `2108dc9`).
+
+15. **Rascunho do questionário perdido ao recarregar a página.**
+    Solução: respostas e etapa atuais guardadas em `sessionStorage` (`settrack-questionnaire-draft`), apagadas
+    ao concluir ou ao "Pular tudo" (commit `67b7453`).
 
 ---
 
@@ -300,7 +314,8 @@ Fluxo: `main` → GitHub Actions (`.github/workflows/deploy.yml`) → GitHub Pag
 
 1. `bun install --frozen-lockfile`
 2. `bun run build` com `VITE_BASE_PATH=/SeTrack/`
-3. `actions/configure-pages@v5` → `actions/upload-pages-artifact@v3` → `actions/deploy-pages@v4`
+3. `actions/checkout@v5` → `oven-sh/setup-bun@v2` → `actions/configure-pages@v6` →
+   `actions/upload-pages-artifact@v5` → `actions/deploy-pages@v5`
 
 ### 8.1. Verificações feitas no site publicado (2026-12-01)
 
