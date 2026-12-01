@@ -295,8 +295,8 @@ Registro das armadilhas reais deste projeto, para não repetir o erro.
     `actions/deploy-pages@v5` (commit `67b7453`), sem o aviso nos logs.
 
 13. **Nome pessoal exposto no repositório público.**
-    O campo de nome em Ajustes usava o placeholder "Ex: Matheus". Solução: texto neutro ("Como quer ser
-    chamado") e `.gitignore` ampliado para `.env`, chaves e logs (commit `1d752c8`).
+    O campo de nome em Ajustes usava um nome próprio como exemplo no placeholder. Solução: texto neutro
+    ("Como quer ser chamado") e `.gitignore` ampliado para `.env`, chaves e logs (commit `1d752c8`).
 
 14. **Caminho pessoal do Windows vazando na documentação.**
     A seção 9.2 trazia um caminho absoluto com o nome de usuário do Windows. Solução: comando relativo, que
