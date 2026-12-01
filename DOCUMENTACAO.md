@@ -337,12 +337,15 @@ Regras do projeto (`AGENTS.md`):
 ### 9.2. Backup do projeto (opcional, além do GitHub)
 
 ```bash
-# cópia completa com histórico Git
-tar czf settrack-backup-$(date +%F).tar.gz \
-  -C "C:/Users/mathe/.config/freebuff-desktop/local-projects" e56d772c-996f-4bdf-a2bc-35e45c80280f
+# cópia completa com histórico Git (rode de dentro da pasta do projeto)
+tar czf ../settrack-backup-$(date +%F).tar.gz -C .. "$(basename "$PWD")"
 
 # alternativa portátil: um único arquivo com todos os commits
 git bundle create settrack.bundle --all
+
+# conferir a cópia depois de gravar no HD (funciona no PowerShell e no Git Bash)
+get-filehash -algorithm sha256 .\settrack.bundle   # PowerShell
+sha256sum -c CHECKSUMS.txt                          # Git Bash
 ```
 
 Não é preciso copiar `node_modules` nem `dist` — são regenerados.
