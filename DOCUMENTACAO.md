@@ -182,7 +182,7 @@ O desenvolvimento aconteceu em quatro commits, cada um com um objetivo claro.
   **Meu perfil** (`/perfil`). As respostas ficam no banco da conta e **não geram prescrição automática de treino**.
   Quem entra sem conta não passa pelo questionário.
 
-### 4.5. Foto de perfil + clareza do aquecimento (versão atual, `main`)
+### 4.5. Foto de perfil + clareza do aquecimento (2026-12-01)
 
 - **Foto de perfil na Conta**: imagem ao lado do nome, com "Adicionar/Trocar foto" e "Remover foto".
   - O arquivo é validado (até 8 MB, precisa ser imagem), recortado no centro em quadrado, reduzido para 256×256
@@ -197,6 +197,14 @@ O desenvolvimento aconteceu em quatro commits, cada um com um objetivo claro.
   - Legendas curtas "· aquecimento" nos contadores e "aquecimento · não conta no volume" no detalhe do histórico.
   - As séries de aquecimento **não** entram em volume, séries feitas nem recordes (regra já existente em
     `lib/stats.ts` e `lib/insights.ts`).
+
+### 4.6. Rascunho do questionário e actions atualizadas (2026-12-01)
+
+- **Rascunho do questionário**: as respostas e a etapa atual são guardadas em `sessionStorage`
+  (`settrack-questionnaire-draft`) a cada alteração. Se a pessoa recarregar no meio do preenchimento, volta de onde
+  parou. O rascunho é apagado ao concluir ou ao "Pular tudo" e nunca sai do dispositivo.
+- **Workflow do Pages atualizado**: `actions/checkout@v5`, `actions/configure-pages@v6`,
+  `actions/upload-pages-artifact@v5` e `actions/deploy-pages@v5` — remove o aviso de Node 20 nos logs.
 
 ---
 
@@ -351,11 +359,10 @@ git remote set-url origin https://github.com/bymtzs/SeTrack.git
 
 ## 10. Pendências e próximos passos
 
-- [ ] **Rascunho do questionário**: hoje as respostas vivem só em memória durante o preenchimento; se a pessoa
-      recarregar, perde o que digitou. Ideia: guardar rascunho em `sessionStorage`.
-- [ ] **Atualizar actions do workflow** (`upload-pages-artifact`/`checkout`) para eliminar o aviso de Node 20.
-- [ ] **Revisão visual** da foto de perfil e dos textos de aquecimento em telas pequenas (não foi feita
-      inspeção visual até agora).
+- [x] **Rascunho do questionário** em `sessionStorage` (feito em 2026-12-01).
+- [x] **Actions do workflow atualizadas** para as versões sem aviso de Node 20 (feito em 2026-12-01).
+- [ ] **Revisão visual** da foto de perfil e dos textos de aquecimento em telas pequenas (o app publicado foi
+      aberto e carregou sem erros, mas a interface em si ainda não foi revisada visualmente).
 - [ ] **Futuro**: sincronização entre dispositivos exigiria backend e autenticação remota — decisão adiada de
       propósito ("não precisa ter banco de dados ainda").
 
@@ -369,4 +376,5 @@ git remote set-url origin https://github.com/bymtzs/SeTrack.git
 | `1d752c8` | 2026-11-30 | Evita dados pessoais e arquivos sensíveis no repositório |
 | `2072194` | 2026-11-30 | Registra a regra de confirmação antes de publicar no GitHub |
 | `1be3ba3` | 2026-11-30 | Contas locais, aba Conta, questionário de perfil e limite de tentativas |
-| (este commit) | 2026-12-01 | Foto de perfil na conta, textos de aquecimento e esta documentação |
+| `3c9ac33` | 2026-12-01 | Foto de perfil na conta, textos de aquecimento e esta documentação |
+| (este commit) | 2026-12-01 | Rascunho do questionário em sessionStorage e actions do Pages atualizadas |

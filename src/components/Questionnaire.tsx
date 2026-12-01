@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, SkipForward } from 'lucide-react';
 import { Button, Card, Textarea } from './ui';
 import {
@@ -16,6 +16,45 @@ type OptionItem = { key: string; label: string };
 
 const STEPS = ['Perfil de treinamento', 'Objetivos pessoais', 'Preferências'];
 
+/**
+ * Rascunho do questionário na sessão do navegador: se a pessoa recarregar a
+ * página no meio do preenchimento, as respostas e a etapa voltam como estavam.
+ * É apagado ao concluir ou pular tudo, e nunca vai para fora do dispositivo.
+ */
+const DRAFT_KEY = 'settrack-questionnaire-draft';
+
+type Draft = { answers: ProfileAnswers; step: number };
+
+function readDraft(): Draft | null {
+  try {
+    const raw = sessionStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<Draft>;
+    if (!parsed || typeof parsed !== 'object' || !parsed.answers) return null;
+    const answers = parsed.answers as ProfileAnswers;
+    const step = typeof parsed.step === 'number' ? Math.min(Math.max(0, parsed.step), STEPS.length - 1) : 0;
+    return {
+      answers: {
+        ...answers,
+        secondaryGoals: Array.isArray(answers.secondaryGoals) ? answers.secondaryGoals : [],
+        trackingMetrics: Array.isArray(answers.trackingMetrics) ? answers.trackingMetrics : [],
+        notes: typeof answers.notes === 'string' ? answers.notes : '',
+      },
+      step,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function clearDraft(): void {
+  try {
+    sessionStorage.removeItem(DRAFT_KEY);
+  } catch {
+    /* armazenamento indisponível: seguir sem rascunho */
+  }
+}
+
 export function Questionnaire({
   initial,
   onSave,
@@ -27,9 +66,18 @@ export function Questionnaire({
   onSkipAll?: () => void | Promise<void>;
   submitLabel?: string;
 }) {
-  const [answers, setAnswers] = useState<ProfileAnswers>(initial);
-  const [step, setStep] = useState(0);
+  const [draft] = useState(readDraft);
+  const [answers, setAnswers] = useState<ProfileAnswers>(() => draft?.answers ?? initial);
+  const [step, setStep] = useState(draft?.step ?? 0);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ answers, step }));
+    } catch {
+      /* armazenamento indisponível: seguir sem rascunho */
+    }
+  }, [answers, step]);
 
   const pickSingle = (field: keyof ProfileAnswers, key: string) => {
     setAnswers((prev) => {
@@ -57,9 +105,16 @@ export function Questionnaire({
     setBusy(true);
     try {
       await onSave({ ...answers, onboardingDone: true });
+      clearDraft();
     } finally {
       setBusy(false);
     }
+  };
+
+  const skipAll = async () => {
+    if (!onSkipAll) return;
+    clearDraft();
+    await onSkipAll();
   };
 
   const isLast = step === STEPS.length - 1;
@@ -182,7 +237,7 @@ export function Questionnaire({
             <ArrowLeft size={14} /> Voltar
           </Button>
         ) : onSkipAll ? (
-          <Button variant="secondary" size="sm" onClick={() => void onSkipAll()} disabled={busy}>
+          <Button variant="secondary" size="sm" onClick={() => void skipAll()} disabled={busy}>
             <SkipForward size={14} /> Pular tudo
           </Button>
         ) : null}
