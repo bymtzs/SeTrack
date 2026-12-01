@@ -302,6 +302,16 @@ Fluxo: `main` → GitHub Actions (`.github/workflows/deploy.yml`) → GitHub Pag
 2. `bun run build` com `VITE_BASE_PATH=/SeTrack/`
 3. `actions/configure-pages@v5` → `actions/upload-pages-artifact@v3` → `actions/deploy-pages@v4`
 
+### 8.1. Verificações feitas no site publicado (2026-12-01)
+
+- O app carrega em https://bymtzs.github.io/SeTrack/ sem erros no console e com todos os assets em 200.
+- Conta de teste criada e excluída pelo fluxo real do app: a exclusão removeu o banco da conta e voltou para a tela
+  de entrada.
+- **Foto de perfil**: PNG 400×300 enviado pelo botão → salvo como JPEG 256×256 (~4 kB) e exibido ao lado do nome;
+  os botões passaram a "Trocar foto / Remover foto".
+- **Questionário**: respostas e etapa sobrevivem a um recarregamento da página; ao concluir, o rascunho é apagado.
+- Ainda não houve revisão visual detalhada em tela de celular nem em aparelho físico.
+
 Regras do projeto (`AGENTS.md`):
 
 - **Nunca** commitar, dar push ou mexer no repositório remoto sem confirmação explícita do usuário.
@@ -361,8 +371,8 @@ git remote set-url origin https://github.com/bymtzs/SeTrack.git
 
 - [x] **Rascunho do questionário** em `sessionStorage` (feito em 2026-12-01).
 - [x] **Actions do workflow atualizadas** para as versões sem aviso de Node 20 (feito em 2026-12-01).
-- [ ] **Revisão visual** da foto de perfil e dos textos de aquecimento em telas pequenas (o app publicado foi
-      aberto e carregou sem erros, mas a interface em si ainda não foi revisada visualmente).
+- [ ] **Revisão visual** da foto de perfil e dos textos de aquecimento em telas pequenas (o comportamento foi
+      testado no site publicado — ver 8.1 —, mas não houve revisão de layout em celular nem em aparelho físico).
 - [ ] **Futuro**: sincronização entre dispositivos exigiria backend e autenticação remota — decisão adiada de
       propósito ("não precisa ter banco de dados ainda").
 
