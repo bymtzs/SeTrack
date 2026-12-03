@@ -39,6 +39,7 @@ type AppContextValue = AppState & {
   finishSession: (note?: string) => Session | null;
   discardSession: () => Promise<void>;
   deleteSession: (id: string) => Promise<void>;
+  updateSession: (session: Session) => Promise<void>;
   updateSettings: (patch: Partial<Settings>) => void;
   exportBackup: () => BackupFile;
   importBackup: (data: BackupFile, mode: 'replace' | 'merge') => Promise<void>;
@@ -187,6 +188,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({ ...prev, sessions: prev.sessions.filter((s) => s.id !== id) }));
   }, []);
 
+  const updateSession = useCallback(async (session: Session) => {
+    await db.putSession(session);
+    setState((prev) => ({
+      ...prev,
+      sessions: prev.sessions.map((item) => (item.id === session.id ? session : item)),
+    }));
+  }, []);
+
   const updateSettings = useCallback((patch: Partial<Settings>) => {
     setState((prev) => {
       const next = { ...prev.settings, ...patch };
@@ -253,6 +262,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     finishSession,
     discardSession,
     deleteSession,
+    updateSession,
     updateSettings,
     exportBackup,
     importBackup,
@@ -269,6 +279,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     finishSession,
     discardSession,
     deleteSession,
+    updateSession,
     updateSettings,
     exportBackup,
     importBackup,

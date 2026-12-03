@@ -18,6 +18,7 @@ import {
   sessionsThisWeek,
   totalTrainingTime,
 } from '../lib/stats';
+import { goalLabel as weeklyGoalLabel, weeklyGoal, weeklyGoalProgress } from '../lib/goal';
 import { formatDuration, formatInt, formatWeight } from '../lib/utils';
 import { Questionnaire } from '../components/Questionnaire';
 import { Button, Card, SectionTitle, useToast } from '../components/ui';
@@ -106,6 +107,13 @@ export function ProfilePanel({ onSaved }: { onSaved?: (answers: ProfileAnswers) 
   );
   const totalTime = totalTrainingTime(sessions);
   const bestLoad = records[0]?.weight ?? 0;
+  const goal = weeklyGoal(profile.weeklyDays);
+  const goalProgress = goal ? weeklyGoalProgress(sessions, goal) : null;
+  const goalValue = goalProgress
+    ? `${goalProgress.done} de ${weeklyGoalLabel(goalProgress.goal)} treinos${goalProgress.met ? ' · meta batida' : ''}${
+        goalProgress.streak > 1 ? ` · ${goalProgress.streak} semanas seguidas` : ''
+      }`
+    : null;
 
   const metricDetails: Record<
     MetricKey,
@@ -217,6 +225,7 @@ export function ProfilePanel({ onSaved }: { onSaved?: (answers: ProfileAnswers) 
           <Row label="Nível de experiência" value={experienceLabel(profile.experience)} />
           <Row label="Tempo de prática" value={practiceLabel(profile.practiceTime)} />
           <Row label="Frequência pretendida" value={weeklyLabel(profile.weeklyDays)} />
+          <Row label="Meta desta semana" value={goalValue} />
         </Card>
       </section>
 

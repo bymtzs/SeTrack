@@ -1,16 +1,17 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, ChevronRight, Dumbbell, History as HistoryIcon, Trash2 } from 'lucide-react';
+import { CalendarDays, ChevronRight, Dumbbell, History as HistoryIcon, Trash2, Trophy } from 'lucide-react';
 import { useApp } from '../lib/store';
 import type { Session } from '../lib/types';
 import {
   finishedSessions,
+  personalRecords,
   sessionDuration,
   sessionSets,
   sessionVolume,
   totalTrainingTime,
 } from '../lib/stats';
-import { formatDuration, formatInt, formatMonth, formatShortDate, formatTime } from '../lib/utils';
+import { formatDuration, formatInt, formatMonth, formatShortDate, formatTime, formatWeight } from '../lib/utils';
 import { Button, Card, ConfirmDialog, EmptyState, Select, useToast } from '../components/ui';
 
 export default function History() {
@@ -26,6 +27,7 @@ export default function History() {
   );
   const filtered = filter === 'all' ? history : history.filter((s) => s.workoutName === filter);
   const totalTime = totalTrainingTime(sessions);
+  const records = useMemo(() => personalRecords(sessions), [sessions]);
 
   const grouped = useMemo(() => {
     const groups: { key: string; items: Session[] }[] = [];
@@ -83,6 +85,41 @@ export default function History() {
           </div>
         ) : null}
       </header>
+
+      {records.length > 0 ? (
+        <section>
+          <h2 className="mb-2 flex items-center gap-1.5 px-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-neutral-500">
+            <Trophy size={12} className="text-lime" /> Recordes pessoais
+            <span className="ml-auto shrink-0 text-[10px] font-medium normal-case tracking-normal text-neutral-600">
+              {records.length} {records.length === 1 ? 'exercício' : 'exercícios'}
+            </span>
+          </h2>
+          <Card className="max-h-[300px] overflow-y-auto p-1.5">
+            <div className="divide-y divide-white/[0.05]">
+              {records.map((record) => (
+                <Link
+                  key={record.exercise}
+                  to={`/historico/${record.sessionId}`}
+                  className="flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-white/[0.03]"
+                >
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-lime/10 text-lime">
+                    <Trophy size={13} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-medium text-white">{record.exercise}</span>
+                    <span className="block text-[10px] tabular-nums text-neutral-500">
+                      {formatShortDate(record.date)} · melhor série
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-right text-[12px] font-semibold tabular-nums text-neutral-200">
+                    {formatWeight(record.weight)} × {record.reps}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </Card>
+        </section>
+      ) : null}
 
       {grouped.length === 0 ? (
         <Card className="p-6 text-center text-sm text-neutral-400">Nenhuma sessão para este filtro.</Card>

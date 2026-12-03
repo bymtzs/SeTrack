@@ -27,6 +27,7 @@ import {
 } from '../lib/profile';
 import { ProfilePanel } from './Profile';
 import { EvolutionCard } from '../components/EvolutionCard';
+import { MuscleBalanceCard } from '../components/MuscleBalanceCard';
 
 export default function Account() {
   const { account, signOut, setAvatar } = useAuth();
@@ -210,7 +211,10 @@ export default function Account() {
           Evolução
         </SectionTitle>
         {account ? (
-          <EvolutionCard />
+          <div className="space-y-3">
+            <EvolutionCard />
+            <MuscleBalanceCard />
+          </div>
         ) : (
           <Card className="space-y-2 p-4">
             <p className="text-[12px] leading-relaxed text-neutral-300">

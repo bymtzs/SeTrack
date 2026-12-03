@@ -7,16 +7,20 @@ import {
   Dumbbell,
   Flag,
   Flame,
+  Minus,
   Play,
   Plus,
   Timer,
   Trash2,
+  TrendingUp,
+  Trophy,
 } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { useRestTimer } from '../lib/timer';
 import { useNow } from '../lib/useNow';
 import type { LoggedSet, LoggedWarmup, Session, SessionExercise } from '../lib/types';
 import {
+  MUSCLE_GROUPS,
   accentColor,
   formatPercent,
   formatReps,
@@ -29,11 +33,13 @@ import {
 } from '../lib/utils';
 import { warmupCalculatedLoad } from '../lib/warmup';
 import { checkRepsValue, checkWeightValue, exerciseWeightReference } from '../lib/insights';
+import { loadAdviceFor, type LoadAdvice } from '../lib/progression';
 import {
   bestSet,
   exerciseDoneSets,
   exercisePlannedTop,
   normalizeName,
+  personalRecords,
   sessionVolume,
   finishedSessions,
   setPlannedReps,
@@ -47,6 +53,8 @@ import {
   Card,
   ConfirmDialog,
   EmptyState,
+  Field,
+  Input,
   Modal,
   NumberStepper,
   Textarea,
@@ -64,6 +72,9 @@ export default function ActiveSession() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [finishOpen, setFinishOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [addExerciseOpen, setAddExerciseOpen] = useState(false);
+  const [pendingExercise, setPendingExercise] = useState<SessionExercise | null>(null);
+  const [removeExerciseTarget, setRemoveExerciseTarget] = useState<SessionExercise | null>(null);
   const [removeSetTarget, setRemoveSetTarget] = useState<{
     exercise: SessionExercise;
     set: LoggedSet;
@@ -136,6 +147,39 @@ export default function ActiveSession() {
     return map;
   }, [sessions]);
 
+  // Melhor série de cada exercício já registrada em treinos concluídos — a
+  // referência para reconhecer um recorde no momento em que a série é marcada.
+  const prByExercise = useMemo(() => {
+    const map = new Map<string, { weight: number; reps: number }>();
+    for (const record of personalRecords(sessions)) {
+      map.set(normalizeName(record.exercise), { weight: record.weight, reps: record.reps });
+    }
+    return map;
+  }, [sessions]);
+
+  /** Série concluída que supera o melhor registro anterior do exercício. */
+  const isRecordSet = (exercise: SessionExercise, set: LoggedSet) => {
+    const previousBest = prByExercise.get(normalizeName(exercise.name));
+    if (!previousBest || !set.done || set.weight <= 0) return false;
+    return (
+      set.weight > previousBest.weight ||
+      (set.weight === previousBest.weight && set.reps > previousBest.reps)
+    );
+  };
+
+  // Sugestão de progressão por exercício, calculada a partir do último treino
+  // concluído que registrou aquele exercício.
+  const progression = useMemo(() => {
+    const map = new Map<string, LoadAdvice>();
+    for (const exercise of active?.exercises ?? []) {
+      const key = normalizeName(exercise.name);
+      if (!key || map.has(key)) continue;
+      const advice = loadAdviceFor(sessions, exercise.name);
+      if (advice) map.set(key, advice);
+    }
+    return map;
+  }, [active?.exercises, sessions]);
+
   if (!active) {
     return (
       <div className="animate-fade-up space-y-4">
@@ -168,6 +212,10 @@ export default function ActiveSession() {
   const workoutColor = accentColor(workouts.find((w) => w.id === active.workoutId)?.accent ?? 0);
   const totalSets = active.exercises.reduce((acc, ex) => acc + ex.sets.length, 0);
   const doneSets = active.exercises.reduce((acc, ex) => acc + exerciseDoneSets(ex), 0);
+  const adjustedSets = active.exercises.reduce(
+    (acc, ex) => acc + ex.sets.filter((set) => set.done && setWasAdjusted(set)).length,
+    0,
+  );
   const elapsed = now - active.startedAt;
   const progress = pct(doneSets, totalSets);
   const nextExercise = active.exercises.find((ex) => ex.sets.some((s) => !s.done)) ?? null;
@@ -229,6 +277,43 @@ export default function ActiveSession() {
     const nextDone = !set.done;
     patchSet(exercise.id, set.id, { done: nextDone, completedAt: nextDone ? Date.now() : null });
     if (!nextDone) return;
+
+    const key = normalizeName(exercise.name);
+    const previousBest = prByExercise.get(key);
+    const sessionBest = (active?.exercises ?? [])
+      .filter((item) => normalizeName(item.name) === key)
+      .flatMap((item) => item.sets)
+      .filter((item) => item.done && item.id !== set.id)
+      .reduce(
+        (acc, item) =>
+          item.weight > acc.weight || (item.weight === acc.weight && item.reps > acc.reps)
+            ? { weight: item.weight, reps: item.reps }
+            : acc,
+        { weight: 0, reps: 0 },
+      );
+    const beats = (value: { weight: number; reps: number }, target: { weight: number; reps: number }) =>
+      value.weight > target.weight || (value.weight === target.weight && value.reps > target.reps);
+
+    // Um segundo recorde na mesma sessão também conta: a série precisa superar
+    // o histórico e a melhor série já feita hoje. O "antes" mostra a referência
+    // mais alta entre as duas (a série da própria sessão, quando for o caso).
+    const baseline =
+      sessionBest.weight === 0 || beats(previousBest ?? { weight: 0, reps: 0 }, sessionBest)
+        ? previousBest
+        : sessionBest;
+    if (
+      previousBest &&
+      set.weight > 0 &&
+      beats(set, previousBest) &&
+      (sessionBest.weight === 0 || beats(set, sessionBest))
+    ) {
+      toast.show(
+        `Novo recorde em ${exercise.name}: ${formatWeight(set.weight)} × ${set.reps} (antes ${formatWeight(
+          (baseline ?? previousBest).weight,
+        )} × ${(baseline ?? previousBest).reps})`,
+      );
+    }
+
     rest.start(exercise.restSec, `${exercise.name} · série ${setIndex + 1}`, exercise.id);
   };
 
@@ -402,6 +487,7 @@ export default function ActiveSession() {
           const warmups = exercise.warmups ?? [];
           const warmupsDone = warmups.filter((warmup) => warmup.done).length;
           const plannedTop = exercisePlannedTop(exercise);
+          const advice = done === 0 ? (progression.get(normalizeName(exercise.name)) ?? null) : null;
 
           return (
             <div
@@ -462,12 +548,39 @@ export default function ActiveSession() {
                         </span>
                       </p>
                     ) : null}
+                    {advice ? (
+                      <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] leading-snug">
+                        <span
+                          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 font-semibold ${
+                            advice.trend === 'increase'
+                              ? 'bg-lime/12 text-lime'
+                              : 'bg-white/[0.06] text-neutral-300'
+                          }`}
+                        >
+                          {advice.trend === 'increase' ? <TrendingUp size={10} /> : <Minus size={10} />}
+                          {advice.trend === 'increase'
+                            ? `Sugestão ${formatWeight(advice.weight)}`
+                            : `Manter ${formatWeight(advice.weight)}`}
+                        </span>
+                        <span className="min-w-0 break-words text-neutral-500">{advice.reason}</span>
+                      </p>
+                    ) : null}
                   </div>
-                  <span className="shrink-0 text-[10px] font-medium text-neutral-500">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.05] px-2 py-1">
-                      <Timer size={10} /> {formatRestTime(exercise.restSec)}
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <span className="text-[10px] font-medium text-neutral-500">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.05] px-2 py-1">
+                        <Timer size={10} /> {formatRestTime(exercise.restSec)}
+                      </span>
                     </span>
-                  </span>
+                    <button
+                      type="button"
+                      onClick={() => setRemoveExerciseTarget(exercise)}
+                      aria-label={`Remover ${exercise.name} da sessão`}
+                      className="grid h-6 w-6 place-items-center rounded-md text-neutral-500 transition-colors hover:bg-red-500/10 hover:text-red-300"
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-1.5 p-3 sm:p-3.5">
@@ -609,10 +722,43 @@ export default function ActiveSession() {
                           }`}
                         />
                       </div>
-                      <span className="col-span-full px-0.5 text-[10px] leading-tight tabular-nums text-neutral-600">
-                        {setWasAdjusted(set) ? 'Ajustada · ' : ''}planejado{' '}
-                        {formatWeight(setPlannedWeight(set))} ×{' '}
-                        {formatReps(setPlannedReps(set), setPlannedRepsMax(set))}
+                      <span className="col-span-full flex flex-wrap items-center gap-1 px-0.5 text-[10px] leading-tight tabular-nums text-neutral-600">
+                        {isRecordSet(exercise, set) ? (
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-lime/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-lime">
+                            <Trophy size={9} /> Recorde
+                          </span>
+                        ) : null}
+                        <span className="min-w-0">
+                          {setWasAdjusted(set) ? 'Ajustada · ' : ''}planejado{' '}
+                          {formatWeight(setPlannedWeight(set))} ×{' '}
+                          {formatReps(setPlannedReps(set), setPlannedRepsMax(set))}
+                        </span>
+                        <label className="ml-auto flex shrink-0 items-center gap-1">
+                          <span
+                            className="text-[9px] font-semibold uppercase tracking-[0.1em] text-neutral-600"
+                            title="RIR: repetições que sobraram no fim da série. 0 = falha."
+                          >
+                            RIR
+                          </span>
+                          <select
+                            value={typeof set.rir === 'number' ? String(set.rir) : ''}
+                            onChange={(event) =>
+                              patchSet(exercise.id, set.id, {
+                                rir: event.target.value === '' ? undefined : Number(event.target.value),
+                              })
+                            }
+                            aria-label={`RIR da série ${setIndex + 1} (repetições que sobraram; 0 é falha)`}
+                            title="Repetições que sobraram no fim da série. 0 = falha."
+                            className="h-6 rounded-md border border-white/[0.08] bg-ink-900 px-1 text-[10px] tabular-nums text-neutral-300 outline-none focus:border-lime/60"
+                          >
+                            <option value="">—</option>
+                            {[0, 1, 2, 3, 4, 5].map((value) => (
+                              <option key={value} value={value}>
+                                {value === 0 ? 'falha' : value === 5 ? '5+' : value}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
                       </span>
                       <button
                         type="button"
@@ -690,6 +836,14 @@ export default function ActiveSession() {
         })}
       </div>
 
+      <button
+        type="button"
+        onClick={() => setAddExerciseOpen(true)}
+        className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-white/[0.14] bg-white/[0.02] px-4 py-3 text-[12px] font-medium text-neutral-400 transition-colors hover:border-lime/40 hover:text-lime"
+      >
+        <Plus size={15} /> Adicionar exercício
+      </button>
+
       <div className="flex items-center justify-between gap-2 rounded-2xl border border-white/[0.06] bg-ink-900/50 px-4 py-3 text-[12px] text-neutral-400">
         <span className="flex items-center gap-1.5">
           <CircleCheck size={14} className="text-lime" />
@@ -721,6 +875,21 @@ export default function ActiveSession() {
             <SummaryMetric label="Séries" value={`${doneSets}/${totalSets}`} />
             <SummaryMetric label="Volume" value={`${Math.round(sessionVolume(active))} kg`} />
           </div>
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-ink-900/50 px-3 py-2.5 text-[11px]">
+            <span className="min-w-0 text-neutral-400">
+              <span className="font-semibold text-white">
+                {doneSets - adjustedSets} de {doneSets}
+              </span>{' '}
+              {doneSets === 1 ? 'série como planejado' : 'séries como planejado'}
+            </span>
+            {adjustedSets > 0 ? (
+              <span className="shrink-0 rounded-full bg-amber-400/12 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+                {adjustedSets} {adjustedSets === 1 ? 'ajustada' : 'ajustadas'}
+              </span>
+            ) : (
+              <span className="shrink-0 text-[10px] font-semibold text-lime">tudo no plano</span>
+            )}
+          </div>
           <div className="space-y-1.5">
             {active.exercises
               .filter((ex) => ex.sets.some((s) => s.done))
@@ -749,6 +918,66 @@ export default function ActiveSession() {
           </div>
         </div>
       </Modal>
+
+      <AddSessionExerciseModal
+        open={addExerciseOpen}
+        onClose={() => setAddExerciseOpen(false)}
+        onAdd={(exercise) => {
+          setAddExerciseOpen(false);
+          setPendingExercise(exercise);
+        }}
+      />
+
+      <ConfirmDialog
+        open={pendingExercise !== null}
+        danger={false}
+        title="Adicionar exercício?"
+        message={
+          <>
+            <strong>{pendingExercise?.name}</strong> entra no fim da sessão com {pendingExercise?.sets.length}{' '}
+            {pendingExercise?.sets.length === 1 ? 'série' : 'séries'} de {pendingExercise?.sets[0]?.plannedReps} reps
+            {pendingExercise && pendingExercise.sets[0]?.plannedWeight > 0
+              ? ` a ${formatWeight(pendingExercise.sets[0].plannedWeight)}`
+              : ''}
+            . As séries já registradas continuam iguais.
+          </>
+        }
+        confirmLabel="Adicionar"
+        onCancel={() => setPendingExercise(null)}
+        onConfirm={() => {
+          if (pendingExercise) {
+            updateActive((session) => ({
+              ...session,
+              exercises: [...session.exercises, pendingExercise],
+            }));
+            toast.show(`${pendingExercise.name} adicionado à sessão`);
+          }
+          setPendingExercise(null);
+        }}
+      />
+
+      <ConfirmDialog
+        open={removeExerciseTarget !== null}
+        title="Remover exercício?"
+        message={
+          <>
+            As séries registradas de <strong>{removeExerciseTarget?.name}</strong> serão descartadas desta sessão. Os
+            outros exercícios e o tempo do treino continuam como estão.
+          </>
+        }
+        confirmLabel="Remover exercício"
+        onCancel={() => setRemoveExerciseTarget(null)}
+        onConfirm={() => {
+          if (removeExerciseTarget) {
+            updateActive((session) => ({
+              ...session,
+              exercises: session.exercises.filter((item) => item.id !== removeExerciseTarget.id),
+            }));
+            toast.show(`${removeExerciseTarget.name} removido da sessão`, 'info');
+          }
+          setRemoveExerciseTarget(null);
+        }}
+      />
 
       <ConfirmDialog
         open={removeSetTarget !== null}
@@ -832,4 +1061,146 @@ function SummaryMetric({ label, value }: { label: string; value: string }) {
 export function SessionStatusBadge({ session }: { session: Session }) {
   if (session.finishedAt) return <Badge color="#c6f94e">Concluído</Badge>;
   return <Badge color="#ff9d2f">Em andamento</Badge>;
+}
+
+/** Exercício criado no meio do treino, sem sair da sessão em andamento. */
+function AddSessionExerciseModal({
+  open,
+  onClose,
+  onAdd,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onAdd: (exercise: SessionExercise) => void;
+}) {
+  const { settings } = useApp();
+  const [name, setName] = useState('');
+  const [group, setGroup] = useState('');
+  const [sets, setSets] = useState(3);
+  const [reps, setReps] = useState(10);
+  const [weight, setWeight] = useState(0);
+  const [rest, setRest] = useState(settings.defaultRestSec);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!open) return;
+    setName('');
+    setGroup('');
+    setSets(3);
+    setReps(10);
+    setWeight(0);
+    setRest(settings.defaultRestSec);
+    setError('');
+  }, [open, settings.defaultRestSec]);
+
+  const submit = () => {
+    if (!name.trim()) {
+      setError('Informe o nome do exercício.');
+      return;
+    }
+    if (sets < 1) {
+      setError('Inclua pelo menos uma série.');
+      return;
+    }
+    onAdd({
+      id: uid(),
+      name: name.trim(),
+      muscleGroup: group.trim(),
+      restSec: rest,
+      notes: '',
+      warmups: [],
+      sets: Array.from({ length: sets }, () => ({
+        id: uid(),
+        plannedReps: reps,
+        plannedWeight: weight,
+        reps,
+        weight,
+        done: false,
+        completedAt: null,
+      })),
+    });
+  };
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Adicionar exercício"
+      description="Ele entra no fim da sessão, sem mexer no que já foi registrado."
+      footer={
+        <div className="flex gap-2">
+          <Button variant="cancel" block onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button block onClick={submit}>
+            <Plus size={16} /> Adicionar
+          </Button>
+        </div>
+      }
+    >
+      <div className="space-y-3">
+        <Field label="Nome do exercício">
+          <Input
+            value={name}
+            onChange={(event) => {
+              setName(event.target.value);
+              setError('');
+            }}
+            placeholder="Ex: Supino reto"
+            autoFocus
+          />
+        </Field>
+        <Field label="Grupo muscular">
+          <Input
+            value={group}
+            onChange={(event) => setGroup(event.target.value)}
+            placeholder="Ex: Peito"
+            list="session-muscle-groups"
+          />
+          <datalist id="session-muscle-groups">
+            {MUSCLE_GROUPS.map((item) => (
+              <option key={item} value={item} />
+            ))}
+          </datalist>
+        </Field>
+        <div className="grid grid-cols-3 gap-1.5">
+          <Field label="Séries">
+            <NumberStepper
+              compact
+              value={sets}
+              onChange={setSets}
+              min={1}
+              max={20}
+              label="séries"
+            />
+          </Field>
+          <Field label="Reps">
+            <NumberStepper
+              compact
+              value={reps}
+              onChange={setReps}
+              min={1}
+              max={200}
+              label="repetições"
+            />
+          </Field>
+          <Field label="Carga">
+            <NumberStepper
+              compact
+              value={weight}
+              onChange={setWeight}
+              min={0}
+              max={500}
+              step={2.5}
+              label="carga"
+            />
+          </Field>
+        </div>
+        <Field label="Descanso entre séries">
+          <RestTimeField value={rest} onChange={setRest} label="Descanso do exercício" />
+        </Field>
+        {error ? <p className="text-[11px] text-red-300">{error}</p> : null}
+      </div>
+    </Modal>
+  );
 }

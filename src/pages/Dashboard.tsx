@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -24,8 +24,9 @@ import {
   sessionsThisWeek,
   totalTrainingTime,
   weeklyMuscleGroups,
-  weeklySeries,
 } from '../lib/stats';
+import { goalLabel, goalWeeks, weeklyGoal, weeklyGoalProgress } from '../lib/goal';
+import { loadProfile, type ProfileAnswers } from '../lib/profile';
 import {
   accentColor,
   formatDuration,
@@ -48,9 +49,14 @@ export default function Dashboard() {
   const [quickWorkoutId, setQuickWorkoutId] = useState('');
   const [weekSetsOpen, setWeekSetsOpen] = useState(false);
   const [weekWorkoutsOpen, setWeekWorkoutsOpen] = useState(false);
+  const [profile, setProfile] = useState<ProfileAnswers | null>(null);
   const toast = useToast();
   const navigate = useNavigate();
   const now = useNow(1000);
+
+  useEffect(() => {
+    void loadProfile().then(setProfile);
+  }, []);
 
   const history = finishedSessions(sessions);
   const last = history[0];
@@ -58,7 +64,9 @@ export default function Dashboard() {
   const totalSets = history.reduce((acc, s) => acc + sessionSets(s), 0);
   const totalVolume = history.reduce((acc, s) => acc + sessionVolume(s), 0);
   const weekCount = sessionsThisWeek(sessions);
-  const weekly = weeklySeries(sessions, 8);
+  const goal = weeklyGoal(profile?.weeklyDays);
+  const goalProgress = goal ? weeklyGoalProgress(sessions, goal) : null;
+  const weekly = goalWeeks(sessions, 8, goal ? goal.min : Number.POSITIVE_INFINITY);
   const weekRange = currentWeekRange();
   // `weekRange.end` é o início da semana seguinte (limite exclusivo).
   const weekRangeLabel = `${formatShortDate(weekRange.start)} a ${formatShortDate(weekRange.end - 86400000)}`;
@@ -287,22 +295,53 @@ export default function Dashboard() {
         <section>
           <SectionTitle>Consistência</SectionTitle>
           <Card className="p-5">
-            <div className="flex items-end justify-between">
-              <div>
-                <p className="text-[11px] uppercase tracking-[0.14em] text-neutral-500">Últimas 8 semanas</p>
+            <div className="flex items-end justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[11px] uppercase tracking-[0.14em] text-neutral-500">
+                  {goal ? 'Meta semanal' : 'Últimas 8 semanas'}
+                </p>
                 <p className="mt-1 text-2xl font-bold tracking-[-0.02em] text-white">
-                  {weekly.reduce((acc, w) => acc + w.count, 0)}
-                  <span className="ml-1 text-[12px] font-medium text-neutral-500">treinos</span>
+                  {weekCount}
+                  <span className="ml-1 text-[12px] font-medium text-neutral-500">
+                    {goal ? `de ${goalLabel(goal)} treinos` : 'nesta semana'}
+                  </span>
                 </p>
               </div>
-              <span className="rounded-full bg-lime/10 px-2.5 py-1 text-[11px] font-semibold text-lime">
-                {weekCount} nesta semana
-              </span>
+              {goal && goalProgress ? (
+                <span
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                    goalProgress.met ? 'bg-lime/15 text-lime' : 'bg-white/[0.06] text-neutral-300'
+                  }`}
+                >
+                  {goalProgress.met
+                    ? 'Meta batida'
+                    : `${Math.max(0, goal.min - weekCount)} para a meta`}
+                </span>
+              ) : (
+                <span className="shrink-0 rounded-full bg-lime/10 px-2.5 py-1 text-[11px] font-semibold text-lime">
+                  {weekCount} nesta semana
+                </span>
+              )}
             </div>
+            {goal && goalProgress ? (
+              <>
+                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
+                  <div
+                    className="h-full rounded-full bg-lime transition-[width]"
+                    style={{ width: `${Math.min(100, (weekCount / goal.min) * 100)}%` }}
+                  />
+                </div>
+                <p className="mt-1.5 text-[10px] text-neutral-500">
+                  {goalProgress.streak > 0
+                    ? `${goalProgress.streak} ${goalProgress.streak === 1 ? 'semana seguida' : 'semanas seguidas'} batendo a meta`
+                    : 'Nenhuma semana batendo a meta ainda'}
+                </p>
+              </>
+            ) : null}
             <div className="mt-5 flex h-24 items-end gap-1.5">
-              {weekly.map((week, index) => {
+              {weekly.map((week) => {
                 const height = week.count === 0 ? 4 : Math.max(10, (week.count / maxWeek) * 100);
-                const isCurrent = index === weekly.length - 1;
+                const isCurrent = week.current;
                 return (
                   <div key={week.label} className="group flex flex-1 flex-col items-center gap-1.5">
                     <span className="text-[10px] tabular-nums text-neutral-600 group-hover:text-neutral-400">
@@ -310,7 +349,7 @@ export default function Dashboard() {
                     </span>
                     <div className="flex h-full w-full items-end">
                       <div
-                        className={`w-full rounded-t-md transition-all ${isCurrent ? 'bg-lime' : week.count > 0 ? 'bg-lime/35' : 'bg-white/[0.07]'}`}
+                        className={`w-full rounded-t-md transition-all ${week.met ? 'bg-lime' : week.count > 0 ? 'bg-lime/30' : 'bg-white/[0.07]'}`}
                         style={{ height: `${height}%` }}
                         title={`${week.count} treino(s) na semana de ${week.label}`}
                       />

@@ -108,6 +108,7 @@ const shortDateFormatter = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', mo
 const timeFormatter = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
 const weekdayFormatter = new Intl.DateTimeFormat('pt-BR', { weekday: 'long' });
 const monthFormatter = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' });
+const shortMonthFormatter = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
 
 export function formatDate(ts: number): string {
   return dateFormatter.format(new Date(ts));
@@ -127,6 +128,12 @@ export function formatWeekday(ts: number): string {
 
 export function formatMonth(ts: number): string {
   return monthFormatter.format(new Date(ts));
+}
+
+/** Mês abreviado com ano, ex.: "set/25". */
+export function formatMonthShort(ts: number): string {
+  const date = new Date(ts);
+  return `${shortMonthFormatter.format(date).replace('.', '')}/${String(date.getFullYear()).slice(-2)}`;
 }
 
 export function greeting(date = new Date()): string {

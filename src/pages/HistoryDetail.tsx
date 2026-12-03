@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowRight,
@@ -6,12 +6,15 @@ import {
   Dumbbell,
   Flame,
   Minus,
+  Pencil,
   Play,
   Trash2,
   TrendingDown,
   TrendingUp,
+  X,
 } from 'lucide-react';
 import { useApp } from '../lib/store';
+import type { Session } from '../lib/types';
 import {
   bestSet,
   exercisePlannedTop,
@@ -38,17 +41,33 @@ import {
   formatTime,
   formatWeight,
 } from '../lib/utils';
-import { BackLink, Badge, Button, Card, ConfirmDialog, EmptyState, useToast } from '../components/ui';
+import {
+  BackLink,
+  Badge,
+  Button,
+  Card,
+  ConfirmDialog,
+  EmptyState,
+  NumberStepper,
+  useToast,
+} from '../components/ui';
 
 export default function HistoryDetail() {
   const { id } = useParams<{ id: string }>();
-  const { sessions, workouts, active, startSession, deleteSession } = useApp();
+  const { sessions, workouts, active, startSession, deleteSession, updateSession } = useApp();
   const navigate = useNavigate();
   const toast = useToast();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [replaceOpen, setReplaceOpen] = useState(false);
+  const [draft, setDraft] = useState<Session | null>(null);
 
-  const session = sessions.find((s) => s.id === id) ?? null;
+  useEffect(() => {
+    setDraft(null);
+  }, [id]);
+
+  const storedSession = sessions.find((s) => s.id === id) ?? null;
+  const session = draft ?? storedSession;
+  const editing = draft !== null;
   const previous = useMemo(
     () => (session ? previousSessionForWorkout(sessions, session.workoutId, session) : null),
     [session, sessions],
@@ -117,18 +136,56 @@ export default function HistoryDetail() {
                 ))}
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Button size="sm" onClick={repeat}>
-              <Play size={13} fill="currentColor" /> Repetir
-            </Button>
-            <button
-              type="button"
-              onClick={() => setDeleteOpen(true)}
-              aria-label="Excluir sessão"
-              className="grid h-9 w-9 place-items-center rounded-lg border border-red-500/25 bg-red-500/10 text-red-300 transition-colors hover:bg-red-500/20 hover:text-red-200"
-            >
-              <Trash2 size={14} />
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {editing ? (
+              <>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    if (!draft) return;
+                    void updateSession(draft).then(() => {
+                      setDraft(null);
+                      toast.show('Sessão atualizada');
+                    });
+                  }}
+                >
+                  <Check size={13} strokeWidth={3} /> Salvar
+                </Button>
+                <Button size="sm" variant="secondary" onClick={() => setDraft(null)}>
+                  <X size={13} /> Cancelar
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() =>
+                    setDraft({
+                      ...session,
+                      exercises: session.exercises.map((exercise) => ({
+                        ...exercise,
+                        sets: exercise.sets.map((set) => ({ ...set })),
+                        warmups: (exercise.warmups ?? []).map((warmup) => ({ ...warmup })),
+                      })),
+                    })
+                  }
+                >
+                  <Pencil size={13} /> Editar
+                </Button>
+                <Button size="sm" onClick={repeat}>
+                  <Play size={13} fill="currentColor" /> Repetir
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => setDeleteOpen(true)}
+                  aria-label="Excluir sessão"
+                  className="grid h-9 w-9 place-items-center rounded-lg border border-red-500/25 bg-red-500/10 text-red-300 transition-colors hover:bg-red-500/20 hover:text-red-200"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </>
+            )}
           </div>
         </div>
 
@@ -142,6 +199,13 @@ export default function HistoryDetail() {
             delta={volumeDelta}
           />
         </div>
+
+        {editing ? (
+          <p className="mt-3 rounded-xl border border-lime/20 bg-lime/[0.06] px-3 py-2 text-[11px] leading-relaxed text-lime">
+            Editando carga e repetições das séries concluídas. Nada é apagado; ao salvar, as estatísticas e os
+            recordes passam a usar os valores corrigidos.
+          </p>
+        ) : null}
 
         {session.note ? (
           <p className="mt-3 rounded-xl border border-white/[0.06] bg-ink-900/60 px-3 py-2.5 text-[12px] leading-relaxed text-neutral-300">
@@ -242,36 +306,93 @@ export default function HistoryDetail() {
               ) : null}
 
               <div className="p-3">
-                <div className="grid grid-cols-[36px_1fr_1fr_1fr] gap-1 px-1 pb-1.5 text-[9px] font-semibold uppercase tracking-[0.1em] text-neutral-600">
+                <div
+                  className={`grid gap-1 px-1 pb-1.5 text-[9px] font-semibold uppercase tracking-[0.1em] text-neutral-600 ${
+                    editing ? 'grid-cols-[28px_1fr_1fr]' : 'grid-cols-[36px_1fr_1fr_1fr]'
+                  }`}
+                >
                   <span>Série</span>
                   <span className="text-center">Carga</span>
                   <span className="text-center">Reps</span>
-                  <span className="text-center">Volume</span>
+                  {editing ? null : <span className="text-center">Volume</span>}
                 </div>
                 <div className="space-y-1">
-                  {exercise.sets.map((set, setIndex) => (
+                  {exercise.sets.map((set, setIndex) => {
+                    const canEdit = editing && set.done;
+                    const patchSet = (patch: { weight?: number; reps?: number }) =>
+                      setDraft((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              exercises: prev.exercises.map((item) =>
+                                item.id === exercise.id
+                                  ? {
+                                      ...item,
+                                      sets: item.sets.map((entry) =>
+                                        entry.id === set.id ? { ...entry, ...patch } : entry,
+                                      ),
+                                    }
+                                  : item,
+                              ),
+                            }
+                          : prev,
+                      );
+                    return (
                     <div
                       key={set.id}
-                      className={`grid grid-cols-[36px_1fr_1fr_1fr] items-center gap-1 rounded-lg px-1 py-1.5 text-[12px] ${
-                        set.done ? 'bg-white/[0.025]' : 'opacity-45'
-                      }`}
+                      className={`grid items-center gap-1 rounded-lg px-1 py-1.5 text-[12px] ${
+                        editing ? 'grid-cols-[28px_1fr_1fr]' : 'grid-cols-[36px_1fr_1fr_1fr]'
+                      } ${set.done ? 'bg-white/[0.025]' : 'opacity-45'}`}
                     >
                       <span className={`flex items-center gap-1 font-semibold tabular-nums ${set.done ? 'text-lime' : 'text-neutral-500'}`}>
                         {set.done ? <Check size={11} strokeWidth={3} /> : <Minus size={11} />}
                         {setIndex + 1}
                       </span>
-                      <span className="text-center tabular-nums text-neutral-200">{formatWeight(set.weight)}</span>
-                      <span className="text-center tabular-nums text-neutral-200">{set.reps}</span>
-                      <span className="text-center tabular-nums text-neutral-500">
-                        {formatInt(set.weight * set.reps)} kg
-                      </span>
+                      {canEdit ? (
+                        <>
+                          <NumberStepper
+                            dense
+                            value={set.weight}
+                            onChange={(value) => patchSet({ weight: value })}
+                            min={0}
+                            max={1000}
+                            step={2.5}
+                            suffix="kg"
+                            label={`carga da série ${setIndex + 1}`}
+                          />
+                          <NumberStepper
+                            dense
+                            value={set.reps}
+                            onChange={(value) => patchSet({ reps: value })}
+                            min={0}
+                            max={500}
+                            step={1}
+                            suffix="rep"
+                            label={`repetições da série ${setIndex + 1}`}
+                          />
+                        </>
+                      ) : (
+                        <>
+                          <span className="text-center tabular-nums text-neutral-200">{formatWeight(set.weight)}</span>
+                          <span className="text-center tabular-nums text-neutral-200">{set.reps}</span>
+                          {editing ? null : (
+                            <span className="text-center tabular-nums text-neutral-500">
+                              {formatInt(set.weight * set.reps)} kg
+                            </span>
+                          )}
+                        </>
+                      )}
                       <span className="col-span-full px-0.5 text-[10px] leading-tight tabular-nums text-neutral-600">
                         {setWasAdjusted(set) ? 'Ajustada · ' : ''}planejado{' '}
                         {formatWeight(setPlannedWeight(set))} ×{' '}
                         {formatReps(setPlannedReps(set), setPlannedRepsMax(set))}
+                        {typeof set.rir === 'number'
+                          ? ` · RIR ${set.rir === 0 ? 'falha' : set.rir === 5 ? '5+' : set.rir}`
+                          : ''}
                       </span>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
                 {previousBest ? (
                   <p className="mt-2 px-1 text-[10px] text-neutral-600">

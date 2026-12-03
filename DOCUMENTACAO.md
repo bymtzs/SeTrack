@@ -262,6 +262,65 @@ Revisão completa dos arquivos de `src/` (sem mudança de layout ou de fluxo). O
   mostra "requer conta", explica que a evolução fica disponível depois de criar uma conta e oferece o botão
   "Criar conta ou entrar"; Histórico continua acessível sem conta. Os cartões de "O que você quer acompanhar"
   deixaram de ser links.
+- **Seletor de exercício na evolução.** O cartão de evolução ganhou o campo "Exercício", com "Todos os exercícios"
+  mais os nomes já registrados no histórico. Escolhendo um exercício, carga, repetições e volume passam a ser só
+  dele (carga máxima, repetições e volume por sessão) e a contagem de sessões acompanha; "Séries p/ grupo muscular"
+  continua mostrando as séries da semana por grupo. As quatro opções seguem embaixo do gráfico. O volume só aparece
+  em toneladas a partir de 10 t, para não perder precisão em valores pequenos.
+- **Sugestão de progressão de carga (dupla progressão).** No treino em andamento, cada exercício que já tem histórico
+  mostra uma sugestão ao lado de "Última vez": `Sugestão 42,5 kg` quando todas as séries do último treino bateram o
+  topo da faixa planejada (incremento de 2,5 kg acima de 20 kg, 2 kg entre 10 e 20 kg e 1 kg abaixo disso), ou
+  `Manter 40 kg` com as repetições que faltaram. A sugestão é só informativa — não altera a carga planejada, some
+  assim que a primeira série do exercício é concluída e não aparece para exercícios sem carga (peso corporal). Regra
+  em `src/lib/progression.ts`. Se o último treino deixou alguma série sem concluir, a sugestão passa a ser manter a carga
+  (`1 série sem concluir na última vez`), mesmo que as séries feitas tenham batido o alvo.
+- **Meta semanal e sequência de semanas.** A frequência respondida no questionário ("1 a 2", "3 a 4", "5 a 6",
+  "todos os dias") virou meta: o cartão Consistência do Início mostra "2 de 3–4 treinos", barra de progresso, chip
+  "Meta batida" ou "1 para a meta" e "N semanas seguidas batendo a meta". As barras das 8 semanas ficam verdes
+  quando a semana bateu a meta. A semana em andamento não quebra a sequência antes de terminar. Na Conta, o perfil
+  de treinamento ganhou a linha "Meta desta semana" com o progresso e a sequência. Sem frequência respondida, o
+  cartão volta ao texto anterior ("N nesta semana") e não mostra meta. Regras em `src/lib/goal.ts`.
+- **Corrigir uma sessão concluída.** O histórico ganhou o botão **Editar** na sessão: carga e repetições das séries
+  concluídas viram campos com +/– (mesmo `NumberStepper` do treino), os totais de séries, repetições e volume são
+  recalculados enquanto se digita, e **Salvar** grava com `updateSession` (novo no store) sem apagar a sessão.
+  **Cancelar** descarta o rascunho. As estatísticas, recordes e gráficos passam a usar os valores corrigidos, e o
+  selo "Ajustada · planejado" reflete a diferença em relação ao planejado original, que não muda.
+- **Adicionar e remover exercícios na sessão em andamento.** O treino atual ganhou o botão tracejado **Adicionar
+  exercício** no fim da lista: um formulário pede nome, grupo, séries, reps, carga e descanso e, antes de entrar,
+  um diálogo confirma ("Rosca direta entra no fim da sessão com 3 séries de 10 reps. As séries já registradas
+  continuam iguais."). Cada exercício também tem um ícone de lixeira no cabeçalho, com confirmação que avisa que só
+  as séries daquele exercício serão descartadas — os demais e o tempo do treino continuam. Nada do que já foi
+  registrado é perdido ao incluir.
+- **Recorde pessoal na hora e lista de recordes no histórico.** Ao concluir uma série que supera a melhor série já
+  registrada do exercício (carga maior, ou mesma carga com mais repetições), o treino mostra o aviso "Novo recorde em
+  Supino reto: 42,5 kg × 10 (antes 40 kg × 10)" e a série ganha o selo **Recorde**. O selo acompanha os valores
+  atuais: some se a série for desmarcada ou editada para uma carga/repetição que não supere o registro anterior, e
+  volta se o valor subir de novo. Compara com o histórico concluído e com as séries já feitas na própria sessão, então uma segunda série
+  igual não repete o aviso. O Histórico ganhou a seção **Recordes pessoais** com exercício, data da melhor série e
+  carga × reps, cada linha abrindo a sessão onde o recorde aconteceu. Um segundo recorde na mesma sessão também é
+  anunciado: a série precisa superar o histórico **e** a melhor série já feita hoje, e o "antes" mostra a referência
+  mais alta entre as duas.
+- **RIR por série.** Cada série do treino ganhou um seletor **RIR** (repetições que sobraram no fim da série; 0 =
+  falha, 5+ = cinco ou mais), opcional e apagável. O valor fica salvo na sessão e aparece no histórico como
+  "RIR 2" na linha de planejado da série. Serve para explicar o desempenho (série até a falha explica menos repetições)
+  sem influenciar o cálculo de volume, séries ou recordes.
+- **Resumo de aderência ao planejado.** O modal de finalizar treino mostra quantas séries concluídas ficaram como
+  planejado e quantas foram ajustadas ("1 de 2 séries como planejado" + selo "1 ajustada", ou "tudo no plano"
+  quando nenhuma mudou). A conta usa `setWasAdjusted`, que compara carga e repetições realizadas com o planejado
+  congelado no início da sessão; séries não concluídas ficam fora.
+- **Filtro de período na evolução.** O cartão de evolução ganhou os chips **3 meses · 1 ano · Desde o início**
+  (padrão 3 meses), que filtram as sessões por data — funcionam junto do seletor de exercício. As sessões da janela
+  são agrupadas **por mês** e o eixo do gráfico mostra os meses ("out/26", "mar/26"), com o mês por extenso no
+  tooltip; carga usa o maior valor do mês e repetições/volume somam o mês. Abaixo do número em destaque aparece a
+  comparação com o período anterior de mesmo tamanho ("vs. 3 meses anteriores: +5 kg", "vs. 1 ano anterior: −15 kg"),
+  ou "Sem período anterior para comparar" quando não há base. Em "Séries p/ grupo muscular" os chips somem, porque
+  esse cartão continua sendo a semana atual. Sem sessões na janela, o cartão avisa em vez de desenhar gráfico vazio.
+- **Equilíbrio por grupo muscular.** Na Conta, abaixo da evolução, um cartão mostra as **séries efetivas por semana**
+  de cada grupo nas últimas 6 semanas (uma célula por semana, intensidade pelo volume de séries, semana atual
+  destacada). Abaixo, o grupo com menos séries nas últimas 3 semanas aparece como alerta ("Menos séries: Pernas ·
+  0 nas últimas 3 semanas"), com mensagens próprias quando todos os grupos estão iguais ou quando não houve série no
+  período. Usa `weeklyMuscleGroupSets`, que considera apenas séries efetivas (aquecimento não conta), e é informativo —
+  não prescreve treino.
 
 ---
 

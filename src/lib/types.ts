@@ -54,6 +54,8 @@ export type LoggedSet = {
   weight: number;
   done: boolean;
   completedAt: number | null;
+  /** Repetições que sobraram no fim da série (RIR). 0 = falha. */
+  rir?: number;
 };
 
 /** Série de reconhecimento já dentro da sessão, com a carga calculada congelada. */

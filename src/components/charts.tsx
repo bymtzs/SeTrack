@@ -33,13 +33,13 @@ function ChartTooltip({
   unit?: string;
 }) {
   if (!active || !payload || payload.length === 0) return null;
-  const point = payload[0]?.payload as { fullDate?: number } | undefined;
+  const point = payload[0]?.payload as { fullDate?: number; labelFull?: string } | undefined;
   const nonZero = payload.filter((entry) => Number(entry.value) !== 0);
   const entries = nonZero.length > 0 ? nonZero : payload;
   return (
     <div className="rounded-xl border border-white/10 bg-ink-800/95 px-3 py-2 shadow-xl backdrop-blur">
       <p className="text-[10px] uppercase tracking-[0.1em] text-neutral-500">
-        {point?.fullDate ? formatShortDate(point.fullDate) : label}
+        {point?.labelFull ?? (point?.fullDate ? formatShortDate(point.fullDate) : label)}
       </p>
       {entries.map((entry) => (
         <p key={String(entry.dataKey)} className="mt-0.5 text-[12px] font-semibold text-white">
@@ -63,7 +63,7 @@ export function LoadChart({
   data,
   height = 210,
 }: {
-  data: { label: string; maxWeight: number; fullDate: number }[];
+  data: { label: string; maxWeight: number; fullDate: number; labelFull?: string }[];
   height?: number;
 }) {
   return (
@@ -91,7 +91,7 @@ export function RepsChart({
   data,
   height = 190,
 }: {
-  data: { label: string; totalReps: number; fullDate: number }[];
+  data: { label: string; totalReps: number; fullDate: number; labelFull?: string }[];
   height?: number;
 }) {
   return (
@@ -118,7 +118,7 @@ export function VolumeChart({
   data,
   height = 190,
 }: {
-  data: { label: string; volume: number; fullDate: number }[];
+  data: { label: string; volume: number; fullDate: number; labelFull?: string }[];
   height?: number;
 }) {
   return (
