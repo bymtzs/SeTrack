@@ -321,6 +321,12 @@ Revisão completa dos arquivos de `src/` (sem mudança de layout ou de fluxo). O
   0 nas últimas 3 semanas"), com mensagens próprias quando todos os grupos estão iguais ou quando não houve série no
   período. Usa `weeklyMuscleGroupSets`, que considera apenas séries efetivas (aquecimento não conta), e é informativo —
   não prescreve treino.
+- **Respostas do questionário agrupadas.** Na Conta, o perfil mostra de forma direta só o **Objetivo principal** (e o
+  cartão da conta exibe apenas esse chip, sem nível e frequência). Um botão **Ver todas as respostas** expande, dentro
+  do mesmo cartão, os grupos Treinamento (nível, tempo de prática, frequência e meta da semana), Objetivos
+  (secundários e métricas acompanhadas) e Preferências (onde treina, tipo de treino e observações); o mesmo botão
+  recolhe tudo ("Ocultar todas as respostas"). Os cartões de "O que você quer acompanhar" continuam visíveis porque
+  são a personalização escolhida.
 
 ---
 

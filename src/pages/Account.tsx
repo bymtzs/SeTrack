@@ -18,13 +18,7 @@ import { LEGACY_DB_NAME, readNamedDatabase } from '../lib/db';
 import type { Session, Workout } from '../lib/types';
 import { Button, Card, ConfirmDialog, SectionTitle, useToast } from '../components/ui';
 import { formatDate } from '../lib/utils';
-import {
-  experienceLabel,
-  goalLabel,
-  loadProfile,
-  weeklyLabel,
-  type ProfileAnswers,
-} from '../lib/profile';
+import { goalLabel, loadProfile, type ProfileAnswers } from '../lib/profile';
 import { ProfilePanel } from './Profile';
 import { EvolutionCard } from '../components/EvolutionCard';
 import { MuscleBalanceCard } from '../components/MuscleBalanceCard';
@@ -91,9 +85,7 @@ export default function Account() {
   };
 
   const initials = (account?.name || 'S').trim().charAt(0).toUpperCase();
-  const level = experienceLabel(profile?.experience);
   const goal = profile?.primaryGoal ? goalLabel(profile.primaryGoal) : null;
-  const frequency = weeklyLabel(profile?.weeklyDays);
 
   return (
     <div className="animate-fade-up space-y-5 pb-4">
@@ -183,23 +175,14 @@ export default function Account() {
             </Button>
           </>
         )}
-        {level || goal || frequency ? (
+        {goal ? (
           <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-white/[0.06] pt-3">
-            {level ? (
-              <span className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[10px] font-medium text-neutral-300">
-                {level}
-              </span>
-            ) : null}
-            {goal ? (
-              <span className="rounded-full border border-lime/25 bg-lime/10 px-2.5 py-1 text-[10px] font-semibold text-lime">
-                {goal}
-              </span>
-            ) : null}
-            {frequency ? (
-              <span className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[10px] font-medium text-neutral-300">
-                {frequency}
-              </span>
-            ) : null}
+            <span className="text-[9px] font-semibold uppercase tracking-[0.1em] text-neutral-600">
+              Objetivo principal
+            </span>
+            <span className="rounded-full border border-lime/25 bg-lime/10 px-2.5 py-1 text-[10px] font-semibold text-lime">
+              {goal}
+            </span>
           </div>
         ) : null}
       </Card>

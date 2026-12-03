@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   CalendarDays,
+  ChevronDown,
   Layers,
   Pencil,
   Repeat,
@@ -55,6 +56,7 @@ export function ProfilePanel({ onSaved }: { onSaved?: (answers: ProfileAnswers) 
   const toast = useToast();
   const [profile, setProfile] = useState<ProfileAnswers | null>(null);
   const [editing, setEditing] = useState(false);
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     void loadProfile().then(setProfile);
@@ -220,33 +222,60 @@ export function ProfilePanel({ onSaved }: { onSaved?: (answers: ProfileAnswers) 
       </section>
 
       <section>
-        <SectionTitle>Perfil de treinamento</SectionTitle>
-        <Card className="divide-y divide-white/[0.05] p-4">
-          <Row label="Nível de experiência" value={experienceLabel(profile.experience)} />
-          <Row label="Tempo de prática" value={practiceLabel(profile.practiceTime)} />
-          <Row label="Frequência pretendida" value={weeklyLabel(profile.weeklyDays)} />
-          <Row label="Meta desta semana" value={goalValue} />
-        </Card>
-      </section>
-
-      <section>
-        <SectionTitle>Objetivos</SectionTitle>
-        <Card className="divide-y divide-white/[0.05] p-4">
+        <SectionTitle>Perfil</SectionTitle>
+        <Card className="p-4">
           <Row
             label="Objetivo principal"
             value={profile.primaryGoal ? goalLabel(profile.primaryGoal) : null}
           />
-          <Row label="Objetivos secundários" value={secondary} />
-          <Row label="Acompanhar evolução por" value={metrics} />
-        </Card>
-      </section>
 
-      <section>
-        <SectionTitle>Preferências</SectionTitle>
-        <Card className="divide-y divide-white/[0.05] p-4">
-          <Row label="Onde treina" value={placeLabel(profile.place)} />
-          <Row label="Tipo de treino mais frequente" value={trainingTypeLabel(profile.trainingType)} />
-          <Row label="Observações" value={profile.notes.trim() || null} stacked />
+          <button
+            type="button"
+            onClick={() => setShowAll((prev) => !prev)}
+            aria-expanded={showAll}
+            className="mt-1 flex w-full items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3 py-2 text-[11px] font-medium text-neutral-400 transition-colors hover:border-white/15 hover:text-white"
+          >
+            {showAll ? 'Ocultar todas as respostas' : 'Ver todas as respostas'}
+            <ChevronDown
+              size={14}
+              className={`shrink-0 transition-transform ${showAll ? 'rotate-180' : ''}`}
+            />
+          </button>
+
+          {showAll ? (
+            <div className="mt-3 space-y-3">
+              <div>
+                <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-neutral-600">
+                  Treinamento
+                </p>
+                <div className="divide-y divide-white/[0.05]">
+                  <Row label="Nível de experiência" value={experienceLabel(profile.experience)} />
+                  <Row label="Tempo de prática" value={practiceLabel(profile.practiceTime)} />
+                  <Row label="Frequência pretendida" value={weeklyLabel(profile.weeklyDays)} />
+                  <Row label="Meta desta semana" value={goalValue} />
+                </div>
+              </div>
+              <div>
+                <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-neutral-600">
+                  Objetivos
+                </p>
+                <div className="divide-y divide-white/[0.05]">
+                  <Row label="Objetivos secundários" value={secondary} />
+                  <Row label="Acompanhar evolução por" value={metrics} />
+                </div>
+              </div>
+              <div>
+                <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.12em] text-neutral-600">
+                  Preferências
+                </p>
+                <div className="divide-y divide-white/[0.05]">
+                  <Row label="Onde treina" value={placeLabel(profile.place)} />
+                  <Row label="Tipo de treino mais frequente" value={trainingTypeLabel(profile.trainingType)} />
+                  <Row label="Observações" value={profile.notes.trim() || null} stacked />
+                </div>
+              </div>
+            </div>
+          ) : null}
         </Card>
       </section>
 
