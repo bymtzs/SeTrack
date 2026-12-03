@@ -187,6 +187,14 @@ export async function setAccountMeta<T>(key: string, value: T): Promise<void> {
   db.close();
 }
 
+async function deleteAccountMeta(key: string): Promise<void> {
+  const db = await openAccountsDb();
+  const tx = db.transaction(STORE_META, 'readwrite');
+  tx.objectStore(STORE_META).delete(`account:${key}`);
+  await txDone(tx);
+  db.close();
+}
+
 /* ------------------------------- Criptografia ------------------------------ */
 
 function requireCrypto(): SubtleCrypto {
@@ -439,6 +447,13 @@ export async function setAccountAvatar(accountId: string, avatar: string | null)
 }
 
 export async function deleteAccountAndData(accountId: string): Promise<void> {
+  // O contador de tentativas guarda o e-mail na chave: sem esta limpeza, ele
+  // continuaria no registro de contas depois da exclusão da conta.
+  const account = await getAccountById(accountId);
+  if (account) {
+    await deleteAccountMeta(throttleKey('signin', account.emailKey));
+    await deleteAccountMeta(throttleKey('recovery', account.emailKey));
+  }
   await removeAccount(accountId);
 }
 

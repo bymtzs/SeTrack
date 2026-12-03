@@ -22,6 +22,10 @@ export function StartWorkoutDialog({ open, onClose }: { open: boolean; onClose: 
   };
 
   const handlePick = (workout: Workout) => {
+    if (workout.exercises.length === 0) {
+      toast.show('Adicione exercícios a este treino antes de iniciar.', 'error');
+      return;
+    }
     if (active) {
       setPendingReplace(workout);
       return;
@@ -80,12 +84,16 @@ export function StartWorkoutDialog({ open, onClose }: { open: boolean; onClose: 
           <div className="space-y-2">
             {workouts.map((workout) => {
               const totalSets = workout.exercises.reduce((acc, ex) => acc + ex.sets.length, 0);
+              const empty = workout.exercises.length === 0;
               return (
                 <button
                   key={workout.id}
                   type="button"
                   onClick={() => handlePick(workout)}
-                  className="group flex w-full items-center gap-3 rounded-2xl border border-white/[0.06] bg-ink-800/70 p-3 text-left transition-colors hover:border-white/15 hover:bg-ink-800"
+                  aria-disabled={empty}
+                  className={`group flex w-full items-center gap-3 rounded-2xl border border-white/[0.06] bg-ink-800/70 p-3 text-left transition-colors hover:border-white/15 hover:bg-ink-800 ${
+                    empty ? 'opacity-55' : ''
+                  }`}
                 >
                   <span
                     className="h-10 w-1 shrink-0 rounded-full"
@@ -94,7 +102,9 @@ export function StartWorkoutDialog({ open, onClose }: { open: boolean; onClose: 
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-white">{workout.name}</span>
                     <span className="block text-[11px] text-neutral-500">
-                      {workout.exercises.length} exercícios · {totalSets} séries
+                      {empty
+                        ? 'Sem exercícios — edite antes de iniciar'
+                        : `${workout.exercises.length} exercícios · ${totalSets} séries`}
                     </span>
                   </span>
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/[0.06] text-neutral-300 transition-colors group-hover:bg-lime group-hover:text-ink-950">

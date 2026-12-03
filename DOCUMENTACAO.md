@@ -5,7 +5,7 @@ trabalho depois de formatar o computador.
 
 - **Site publicado:** https://bymtzs.github.io/SeTrack/
 - **Repositório:** https://github.com/bymtzs/SeTrack (branch `main`)
-- **Última atualização desta documentação:** 2026-12-01
+- **Última atualização desta documentação:** 2026-12-03
 
 > Este arquivo não contém dados pessoais, e-mails, chaves ou senhas. Nada de informação sensível deve ser
 > adicionado aqui.
@@ -206,6 +206,63 @@ O desenvolvimento aconteceu em oito commits, cada um com um objetivo claro.
 - **Workflow do Pages atualizado**: `actions/checkout@v5`, `actions/configure-pages@v6`,
   `actions/upload-pages-artifact@v5` e `actions/deploy-pages@v5` — remove o aviso de Node 20 nos logs.
 
+### 4.7. Revisão de código e correções (2026-12-03)
+
+Revisão completa dos arquivos de `src/` (sem mudança de layout ou de fluxo). O que foi corrigido:
+
+- **"Apagar todos os dados" não apagava as preferências.** `clearAllData` só limpava treinos, sessões, sessão
+  ativa e cronômetro; `settings` e `profile` continuavam no banco e voltavam ao recarregar a página. Agora
+  `meta.settings` e `meta.profile` também são removidos — e o cronômetro em memória é fechado junto.
+- **Exclusão de conta podia deixar o banco para trás.** `selectDatabase` trocava de banco sem fechar a conexão
+  anterior; como `deleteNamedDatabase` só fechava a conexão **atual**, o `deleteDatabase` podia disparar
+  `onblocked` e o código seguia como se tivesse apagado. Agora a conexão antiga é fechada na troca, o
+  `deleteDatabase` espera o fechamento e a ordem passou a ser: apagar os dados → apagar o registro da conta.
+- **Faixa da semana com um dia a mais.** Os modais do painel mostravam `01/12 a 08/12` (o fim era o início da
+  semana seguinte, usado como limite exclusivo). Agora mostram o domingo, `01/12 a 07/12`.
+- **Treino sem exercícios podia ser iniciado** pelo painel e pelo seletor "Iniciar treino", criando uma sessão
+  sem séries que não podia ser salva. As duas entradas agora avisam e não iniciam.
+- **Cronômetro do painel sem horas.** O banner do treino em andamento usava `formatClock` (só `mm:ss`); passou a
+  usar `formatStopwatch`, que mostra `hh:mm:ss` acima de uma hora.
+- **Resíduo do e-mail após excluir a conta.** O contador de tentativas de login fica no registro de contas com o
+  e-mail na chave (`account:throttle:...`) e não era removido junto com a conta. Agora `deleteAccountAndData`
+  apaga esses registros antes de remover a conta.
+
+### 4.8. Ajustes pedidos (2026-12-03)
+
+- **Vírgula nos campos numéricos, inclusive no percentual do reconhecimento.** `NumberStepper` virou um campo
+  `type="text"` com `inputMode="decimal"`: aceita vírgula **ou** ponto, descarta o que não for número e mostra o
+  valor com vírgula (ex.: `62,5`). `type="number"` rejeitava a vírgula em vários navegadores — era o motivo de o
+  percentual não aceitar casas decimais. `formatPercent` agora mantém uma casa decimal quando necessário, e o
+  percentual aparece formatado na sessão, no plano e no histórico. Exemplo: 80 kg × 62,5% = 50 kg.
+- **Nome do exercício cortado em telas estreitas.** No plano do treino, na sessão ativa, no histórico e na lista
+  do editor o nome ficava em uma linha com reticências: em 390 px, "Desenvolvimento com halteres" (treino D da
+  planilha automática) aparecia como "Desenvolvimento com halte…". Agora o nome quebra em duas linhas
+  (`break-words`) nesses quatro lugares, e a pill de navegação da sessão aceita nomes até 220 px (a fileira
+  continua rolando na horizontal). Verificado em 390 px e em 1280 px.
+- **Histórico e Evolução saíram da navegação principal.** A barra lateral e a barra inferior do celular ficaram com
+  cinco itens (Início, Treinos, Treino, Conta, Ajustes). As duas telas continuam existindo e agora são abertas
+  pelos atalhos "Histórico" e "Evolução" dentro da aba **Conta**; enquanto se está em `/historico`, `/historico/:id`,
+  `/evolucao` ou `/perfil`, a aba Conta fica marcada como ativa.
+- **Meu perfil usa as respostas do questionário.** Abaixo do nome aparecem três chips com nível de experiência,
+  objetivo principal e frequência pretendida. A primeira seção, "O que você quer acompanhar", monta um cartão para
+  cada opção marcada em "Como você gostaria de acompanhar sua evolução?": carga (maior carga e nº de recordes),
+  repetições (total), consistência (sessões da semana e total), volume (total levantado), condicionamento (tempo
+  total) e objetivos (objetivo principal e treinos concluídos). Cada cartão abre Histórico ou Evolução; sem métricas
+  escolhidas, a seção mostra o convite para responder o questionário. Também corrigida a linha "Acompanhar evolução
+  por", que não quebrava e estourava a largura da página quando havia várias métricas selecionadas.
+- **O perfil é a conta: não existe mais tela "Meu perfil".** A aba **Conta** passou a mostrar tudo do perfil:
+  os chips com nível, objetivo principal e frequência aparecem no fim do cartão da conta (também no modo sem conta)
+  e, abaixo de História e evolução, entram "O que você quer acompanhar", "Perfil de treinamento", "Objetivos" e
+  "Preferências" com o botão "Editar respostas", que abre o questionário ali mesmo, sem sair da aba. A rota
+  `/perfil` e o link "Ver perfil" foram removidos; `/perfil` agora redireciona para `/conta`.
+- **Evolução agora é um gráfico dentro da Conta e exige conta.** A tela Evolução foi apagada (rota `/evolucao`
+  redireciona para `/conta`). No lugar, a aba Conta tem um cartão compacto com quatro opções embaixo que trocam o
+  gráfico: **Carga** (carga máxima por sessão), **Séries p/ grupo muscular** (séries desta semana por grupo, em
+  barras), **Repetições** e **Volume**. O total em destaque no topo acompanha a opção escolhida. Sem conta, a seção
+  mostra "requer conta", explica que a evolução fica disponível depois de criar uma conta e oferece o botão
+  "Criar conta ou entrar"; Histórico continua acessível sem conta. Os cartões de "O que você quer acompanhar"
+  deixaram de ser links.
+
 ---
 
 ## 5. Modelo de dados
@@ -306,6 +363,26 @@ Registro das armadilhas reais deste projeto, para não repetir o erro.
     Solução: respostas e etapa atuais guardadas em `sessionStorage` (`settrack-questionnaire-draft`), apagadas
     ao concluir ou ao "Pular tudo" (commit `67b7453`).
 
+16. **"Apagar todos os dados" mantinha preferências.**
+    `clearAllData` limpava treinos, sessões, sessão ativa e cronômetro, mas deixava `settings` e `profile` em
+    `meta`: o nome, o som e o descanso padrão voltavam no próximo carregamento. Solução: apagar também essas duas
+    chaves (ver 4.7).
+
+17. **Conexão antiga do IndexedDB impedia a exclusão do banco da conta.**
+    Cada troca de conta abria uma nova conexão sem fechar a anterior; se a pessoa voltasse para a conta antiga e a
+    excluísse, o `deleteDatabase` ficava bloqueado e a exclusão parecia ter funcionado. Solução: fechar a conexão
+    em `selectDatabase`, aguardar o fechamento em `deleteNamedDatabase` e apagar os dados antes do registro da
+    conta.
+
+18. **Faixa da semana exibida com um dia a mais.**
+    `currentWeekRange().end` é o início da semana seguinte (limite exclusivo de comparação); era usado também
+    como texto. Solução: exibir `end - 1 dia` nos modais do painel.
+
+19. **Sessão iniciada a partir de um treino sem exercícios.**
+    O painel e o seletor de início não verificavam a lista de exercícios (a tela Meus treinos já desabilitava).
+    A sessão ficava sem nenhuma série e não podia ser salva no histórico. Solução: aviso e bloqueio nas duas
+    entradas.
+
 ---
 
 ## 8. Publicação
@@ -389,6 +466,11 @@ git remote set-url origin https://github.com/bymtzs/SeTrack.git
 
 - [x] **Rascunho do questionário** em `sessionStorage` (feito em 2026-12-01).
 - [x] **Actions do workflow atualizadas** para as versões sem aviso de Node 20 (feito em 2026-12-01).
+- [x] **Revisão de código completa** com correções de dados, exclusão de conta, faixa da semana e início de treino
+      vazio (feito em 2026-12-03 — ver 4.7).
+- [ ] **Código de recuperação após recarregar no cadastro**: a conta é criada, mas a sessão só é aberta depois de
+      confirmar o código. Se a pessoa recarregar nessa tela, o código deixa de ser exibido (a senha criada ainda
+      funciona). Avaliar guardar o código até a confirmação ou permitir gerar um novo em Ajustes.
 - [ ] **Revisão visual** da foto de perfil e dos textos de aquecimento em telas pequenas (o comportamento foi
       testado no site publicado — ver 8.1 —, mas não houve revisão de layout em celular nem em aparelho físico).
 - [ ] **Futuro**: sincronização entre dispositivos exigiria backend e autenticação remota — decisão adiada de

@@ -18,6 +18,7 @@ import { useNow } from '../lib/useNow';
 import type { LoggedSet, LoggedWarmup, Session, SessionExercise } from '../lib/types';
 import {
   accentColor,
+  formatPercent,
   formatReps,
   formatRestTime,
   formatStopwatch,
@@ -374,7 +375,7 @@ export default function ActiveSession() {
               }`}
             >
               {isDone ? <Check size={11} strokeWidth={3} /> : <span className="tabular-nums">{String(index + 1).padStart(2, '0')}</span>}
-              <span className="max-w-[120px] truncate">{exercise.name}</span>
+              <span className="max-w-[220px] truncate">{exercise.name}</span>
               <span className="tabular-nums text-[10px] opacity-60">
                 {done}/{exercise.sets.length}
               </span>
@@ -432,7 +433,9 @@ export default function ActiveSession() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <h2 className="truncate text-[15px] font-semibold text-white">{exercise.name}</h2>
+                      <h2 className="min-w-0 break-words text-[15px] font-semibold leading-snug text-white">
+                        {exercise.name}
+                      </h2>
                       {isComplete ? (
                         <span className="shrink-0 rounded-full bg-lime/12 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-lime">
                           Concluído
@@ -492,7 +495,7 @@ export default function ActiveSession() {
                           >
                             <span className="flex min-w-0 flex-col leading-tight">
                               <span className="text-[11px] font-semibold tabular-nums text-amber-200">
-                                {warmup.percent}%
+                                {formatPercent(warmup.percent)}
                               </span>
                               <span className="truncate text-[9px] tabular-nums text-neutral-500">
                                 {formatRestTime(warmup.restSec)}

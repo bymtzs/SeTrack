@@ -18,10 +18,8 @@ import WorkoutPlan from './pages/WorkoutPlan';
 import ActiveSession from './pages/ActiveSession';
 import History from './pages/History';
 import HistoryDetail from './pages/HistoryDetail';
-import Progress from './pages/Progress';
 import SettingsPage from './pages/Settings';
 import Onboarding from './pages/Onboarding';
-import Profile from './pages/Profile';
 import Account from './pages/Account';
 import { loadProfile } from './lib/profile';
 
@@ -106,9 +104,9 @@ function Shell() {
           <Route path="/treino" element={<ActiveSession />} />
           <Route path="/historico" element={<History />} />
           <Route path="/historico/:id" element={<HistoryDetail />} />
-          <Route path="/evolucao" element={<Progress />} />
+          <Route path="/evolucao" element={<Navigate to="/conta" replace />} />
           <Route path="/config" element={<SettingsPage />} />
-          <Route path="/perfil" element={<Profile />} />
+          <Route path="/perfil" element={<Navigate to="/conta" replace />} />
           <Route path="/conta" element={<Account />} />
           <Route path="/bem-vindo" element={<Onboarding />} />
           <Route path="*" element={<Navigate to="/" replace />} />

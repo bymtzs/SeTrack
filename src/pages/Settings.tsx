@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { useAuth } from '../lib/auth';
+import { useRestTimer } from '../lib/timer';
 import { storageUsage } from '../lib/db';
 import type { BackupFile, Exercise, Session, Workout } from '../lib/types';
 import { formatDate, formatInt } from '../lib/utils';
@@ -86,6 +87,7 @@ export default function SettingsPage() {
     resetEverything,
   } = useApp();
   const { account, signOut, removeAccount } = useAuth();
+  const rest = useRestTimer();
   const toast = useToast();
   const fileInput = useRef<HTMLInputElement>(null);
   const [pendingBackup, setPendingBackup] = useState<BackupFile | null>(null);
@@ -313,8 +315,8 @@ export default function SettingsPage() {
           <div className="space-y-2 rounded-xl border border-white/[0.06] bg-ink-900/60 p-3">
             <p className="text-[12px] font-semibold text-white">Apagar todos os dados</p>
             <p className="text-[11px] leading-relaxed text-neutral-400">
-              Remove treinos, sessões e preferências {account ? 'desta conta' : 'deste dispositivo'}, mantendo a
-              conta criada.
+              Remove treinos, sessões, preferências e respostas do perfil{' '}
+              {account ? 'desta conta' : 'deste dispositivo'}, mantendo a conta criada.
             </p>
             <Button variant="danger" size="sm" onClick={() => setConfirmReset(true)}>
               <RotateCcw size={14} /> Apagar todos os dados
@@ -403,11 +405,12 @@ export default function SettingsPage() {
       <ConfirmDialog
         open={confirmReset}
         title="Apagar todos os dados?"
-        message="Treinos, exercícios, histórico e preferências serão removidos deste dispositivo. Esta ação não pode ser desfeita."
+        message="Treinos, exercícios, histórico, preferências e respostas do perfil serão removidos deste dispositivo. Esta ação não pode ser desfeita."
         confirmLabel="Apagar tudo"
         onCancel={() => setConfirmReset(false)}
         onConfirm={() => {
           setConfirmReset(false);
+          rest.dismiss();
           void resetEverything().then(() => toast.show('Dados apagados', 'info'));
         }}
       />

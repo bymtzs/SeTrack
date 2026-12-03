@@ -31,6 +31,7 @@ import {
   formatDate,
   formatDuration,
   formatInt,
+  formatPercent,
   formatReps,
   formatRestTime,
   formatStopwatch,
@@ -189,7 +190,9 @@ export default function HistoryDetail() {
                   {String(index + 1).padStart(2, '0')}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h3 className="truncate text-[14px] font-semibold text-white">{exercise.name}</h3>
+                  <h3 className="break-words text-[14px] font-semibold leading-snug text-white">
+                    {exercise.name}
+                  </h3>
                   <p className="mt-0.5 text-[11px] text-neutral-500">
                     {exercise.muscleGroup || 'Sem grupo'} · {exercise.sets.filter((s) => s.done).length}/
                     {exercise.sets.length} séries · {formatInt(exerciseVolume(exercise))} kg
@@ -225,7 +228,7 @@ export default function HistoryDetail() {
                       >
                         <span className="flex items-center gap-1.5">
                           {warmup.done ? <Check size={10} className="text-amber-300" /> : <Minus size={10} />}
-                          {warmupIndex + 1}. {warmup.percent}% de{' '}
+                          {warmupIndex + 1}. {formatPercent(warmup.percent)} de{' '}
                           {warmup.basis === '1rm' ? '1RM' : 'Carga de trabalho'}
                         </span>
                         <span>

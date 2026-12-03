@@ -56,7 +56,9 @@ export function warmupLoad(referenceWeight: number, percent: number): number {
 }
 
 export function formatPercent(percent: number): string {
-  return `${Math.round(percent)}%`;
+  const rounded = Math.round(percent * 10) / 10;
+  const text = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1).replace('.', ',');
+  return `${text}%`;
 }
 
 export function formatInt(value: number): string {

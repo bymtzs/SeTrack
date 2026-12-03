@@ -170,6 +170,22 @@ export function Field({
 
 /* ------------------------------ Number stepper ----------------------------- */
 
+/** Mostra o valor com vírgula decimal, como o resto do app (ex: 62,5%). */
+function draftText(value: number): string {
+  return String(value).replace('.', ',');
+}
+
+/**
+ * Aceita vírgula ou ponto como separador decimal e descarta o resto.
+ * O campo é `type="text"` de propósito: `type="number"` rejeita a vírgula
+ * em vários navegadores, e no Brasil ela é o separador natural.
+ */
+function sanitizeDecimalInput(raw: string): string {
+  const cleaned = raw.replace(/[^0-9.,]/g, '').replace(/\./g, ',');
+  const [head, ...rest] = cleaned.split(',');
+  return rest.length > 0 ? `${head},${rest.join('')}` : head;
+}
+
 export function NumberStepper({
   value,
   onChange,
@@ -197,24 +213,32 @@ export function NumberStepper({
   compact?: boolean;
   dense?: boolean;
 }) {
-  const [draft, setDraft] = useState<string>(String(value));
+  const [draft, setDraft] = useState<string>(() => draftText(value));
   const focused = useRef(false);
 
   useEffect(() => {
-    if (!focused.current) setDraft(String(value));
+    if (!focused.current) setDraft(draftText(value));
   }, [value]);
 
   const commit = (raw: string) => {
     const parsed = clamp(toNumber(raw, min), min, max);
     onChange(parsed);
-    setDraft(String(parsed));
+    setDraft(draftText(parsed));
     onCommit?.(parsed);
   };
 
   const bump = (delta: number) => {
     const next = clamp(Math.round((value + delta) * 100) / 100, min, max);
     onChange(next);
-    setDraft(String(next));
+    setDraft(draftText(next));
+  };
+
+  const handleInput = (raw: string) => {
+    const cleaned = sanitizeDecimalInput(raw);
+    setDraft(cleaned);
+    if (cleaned === '' || cleaned === ',') return;
+    const parsed = Number(cleaned.replace(',', '.'));
+    if (Number.isFinite(parsed) && parsed >= min && parsed <= max) onChange(parsed);
   };
 
   const tight = compact || dense;
@@ -240,8 +264,9 @@ export function NumberStepper({
             </span>
           ) : null}
           <input
-            type="number"
+            type="text"
             inputMode="decimal"
+            autoComplete="off"
             aria-label={label}
             value={draft}
             onFocus={() => {
@@ -252,19 +277,16 @@ export function NumberStepper({
               focused.current = false;
               commit(draft);
             }}
-            onChange={(event) => {
-              setDraft(event.target.value);
-              const parsed = Number(event.target.value.replace(',', '.'));
-              if (Number.isFinite(parsed) && parsed >= min && parsed <= max) onChange(parsed);
-            }}
+            onChange={(event) => handleInput(event.target.value)}
             className={`${numberInputClass} h-[15px] bg-transparent text-[13px] leading-none outline-none`}
           />
         </label>
       ) : (
         <div className="relative min-w-0 flex-1">
           <input
-            type="number"
+            type="text"
             inputMode="decimal"
+            autoComplete="off"
             aria-label={label}
             value={draft}
             onFocus={() => {
@@ -275,11 +297,7 @@ export function NumberStepper({
               focused.current = false;
               commit(draft);
             }}
-            onChange={(event) => {
-              setDraft(event.target.value);
-              const parsed = Number(event.target.value.replace(',', '.'));
-              if (Number.isFinite(parsed) && parsed >= min && parsed <= max) onChange(parsed);
-            }}
+            onChange={(event) => handleInput(event.target.value)}
             className={`${numberInputClass} h-11 rounded-xl border border-white/[0.08] bg-ink-900/80 px-3 text-[15px] focus:border-lime/60 focus:outline-none focus:ring-2 focus:ring-lime/15 ${suffix ? 'pr-9' : ''}`}
           />
           {suffix ? (

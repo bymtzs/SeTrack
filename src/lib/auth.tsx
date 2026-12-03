@@ -115,9 +115,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const removeAccount = useCallback(async () => {
     if (!account) return;
     const dbName = accountDatabaseName(account.id);
+    // Primeiro os dados, depois o registro da conta: se a exclusão do banco
+    // falhar, a conta continua existindo para a pessoa tentar de novo.
+    await deleteNamedDatabase(dbName);
     await accountStore.writeSession(null);
     await accountStore.deleteAccountAndData(account.id);
-    await deleteNamedDatabase(dbName);
     setAccount(null);
     setSession(null);
   }, [account]);

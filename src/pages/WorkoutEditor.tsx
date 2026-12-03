@@ -375,7 +375,7 @@ export default function WorkoutEditor() {
                     className="flex min-w-0 flex-1 items-center gap-2 text-left"
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14px] font-semibold text-white">
+                      <span className="block break-words text-[14px] font-semibold leading-snug text-white">
                         {exercise.name || 'Exercício sem nome'}
                       </span>
                       <span className="mt-0.5 block truncate text-[11px] text-neutral-500">

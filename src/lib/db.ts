@@ -46,9 +46,17 @@ function openDb(): Promise<IDBDatabase> {
   return dbPromise;
 }
 
-/** Troca o banco ativo (conta atual) sem perder a referência do anterior. */
+/**
+ * Troca o banco ativo (conta atual). A conexão anterior é fechada: manter uma
+ * conexão aberta com o banco de outra conta impede o `deleteDatabase` de
+ * concluir quando a conta é excluída.
+ */
 export function selectDatabase(dbName: string): void {
   if (dbName === currentDbName) return;
+  const previous = dbPromise;
+  if (previous) {
+    void previous.then((db) => db.close()).catch(() => undefined);
+  }
   currentDbName = dbName;
   dbPromise = null;
 }
@@ -187,8 +195,12 @@ export async function replaceAllData(workouts: Workout[], sessions: Session[]): 
 
 export async function clearAllData(): Promise<void> {
   await replaceAllData([], []);
-  await deleteMeta('activeSession');
-  await deleteMeta('restTimer');
+  await Promise.all([
+    deleteMeta('activeSession'),
+    deleteMeta('restTimer'),
+    deleteMeta('settings'),
+    deleteMeta('profile'),
+  ]);
 }
 
 export async function storageUsage(): Promise<{ usage: number; quota: number } | null> {
@@ -219,12 +231,20 @@ export async function readNamedDatabase(
 }
 
 /** Remove o banco de uma conta (exclusão de conta). */
-export function deleteNamedDatabase(dbName: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (dbName === currentDbName) {
-      dbPromise?.then((db) => db.close()).catch(() => undefined);
-      dbPromise = null;
+export async function deleteNamedDatabase(dbName: string): Promise<void> {
+  if (dbName === currentDbName) {
+    const pending = dbPromise;
+    dbPromise = null;
+    if (pending) {
+      // Fecha antes de pedir a exclusão: uma conexão aberta bloqueia o delete.
+      try {
+        (await pending).close();
+      } catch {
+        /* a conexão já estava fechada ou não chegou a abrir */
+      }
     }
+  }
+  await new Promise<void>((resolve, reject) => {
     const request = indexedDB.deleteDatabase(dbName);
     request.onsuccess = () => resolve();
     request.onerror = () => reject(request.error ?? new Error('Falha ao remover os dados da conta.'));

@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  CalendarDays,
   Camera,
+  ChevronRight,
   Database,
-  Layers,
+  History as HistoryIcon,
   LogIn,
   LogOut,
   ShieldCheck,
-  Target,
   Trash2,
   UserRound,
 } from 'lucide-react';
@@ -26,6 +25,8 @@ import {
   weeklyLabel,
   type ProfileAnswers,
 } from '../lib/profile';
+import { ProfilePanel } from './Profile';
+import { EvolutionCard } from '../components/EvolutionCard';
 
 export default function Account() {
   const { account, signOut, setAvatar } = useAuth();
@@ -181,26 +182,70 @@ export default function Account() {
             </Button>
           </>
         )}
+        {level || goal || frequency ? (
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-white/[0.06] pt-3">
+            {level ? (
+              <span className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[10px] font-medium text-neutral-300">
+                {level}
+              </span>
+            ) : null}
+            {goal ? (
+              <span className="rounded-full border border-lime/25 bg-lime/10 px-2.5 py-1 text-[10px] font-semibold text-lime">
+                {goal}
+              </span>
+            ) : null}
+            {frequency ? (
+              <span className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[10px] font-medium text-neutral-300">
+                {frequency}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
       </Card>
 
-      {account ? (
-        <section>
-          <SectionTitle
-            action={
-              <Link to="/perfil" className="text-[11px] font-medium text-lime hover:underline">
-                Ver perfil
-              </Link>
-            }
-          >
-            Meu perfil
-          </SectionTitle>
-          <Card className="divide-y divide-white/[0.05] p-4">
-            <InfoRow icon={<Target size={13} />} label="Objetivo principal" value={goal} />
-            <InfoRow icon={<Layers size={13} />} label="Nível" value={level} />
-            <InfoRow icon={<CalendarDays size={13} />} label="Frequência pretendida" value={frequency} />
+      <section>
+        <SectionTitle
+          action={account ? undefined : <span className="text-[10px] text-neutral-600">requer conta</span>}
+        >
+          Evolução
+        </SectionTitle>
+        {account ? (
+          <EvolutionCard />
+        ) : (
+          <Card className="space-y-2 p-4">
+            <p className="text-[12px] leading-relaxed text-neutral-300">
+              A evolução fica disponível depois de criar uma conta. Os treinos já salvos neste dispositivo continuam
+              aqui e podem ser copiados para a conta.
+            </p>
+            <Button size="sm" onClick={() => void signOut()}>
+              <LogIn size={14} /> Criar conta ou entrar
+            </Button>
           </Card>
-        </section>
-      ) : null}
+        )}
+      </section>
+
+      <section>
+        <SectionTitle>Histórico</SectionTitle>
+        <Card className="overflow-hidden">
+          <Link
+            to="/historico"
+            className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.03]"
+          >
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-lime/10 text-lime">
+              <HistoryIcon size={16} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13px] font-semibold text-white">Sessões concluídas</span>
+              <span className="block truncate text-[11px] text-neutral-500">
+                {sessions.length} {sessions.length === 1 ? 'sessão' : 'sessões'} · séries, cargas e duração
+              </span>
+            </span>
+            <ChevronRight size={16} className="shrink-0 text-neutral-600" />
+          </Link>
+        </Card>
+      </section>
+
+      <ProfilePanel onSaved={setProfile} />
 
       {account && legacyPending ? (
         <section>
@@ -274,28 +319,6 @@ function MiniStat({ label, value }: { label: string; value: string }) {
     <div className="rounded-xl border border-white/[0.06] bg-ink-900/60 px-2 py-2">
       <dt className="text-[9px] uppercase tracking-[0.1em] text-neutral-500">{label}</dt>
       <dd className="mt-0.5 text-[15px] font-semibold tabular-nums text-white">{value}</dd>
-    </div>
-  );
-}
-
-function InfoRow({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string | null;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
-      <span className="flex items-center gap-1.5 text-[12px] text-neutral-500">
-        <span className="text-neutral-600">{icon}</span>
-        {label}
-      </span>
-      <span className={`min-w-0 truncate text-right text-[13px] ${value ? 'text-neutral-200' : 'text-neutral-600'}`}>
-        {value ?? 'Não informado'}
-      </span>
     </div>
   );
 }

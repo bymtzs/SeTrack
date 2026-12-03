@@ -5,6 +5,7 @@ import { useApp } from '../lib/store';
 import {
   accentColor,
   formatInt,
+  formatPercent,
   formatReps,
   formatRestTime,
   formatWeight,
@@ -142,7 +143,7 @@ export default function WorkoutPlan() {
                     {String(index + 1).padStart(2, '0')}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <h3 className="truncate text-[14px] font-semibold text-white">
+                    <h3 className="break-words text-[14px] font-semibold leading-snug text-white">
                       {exercise.name || 'Exercício sem nome'}
                     </h3>
                     <p className="mt-0.5 truncate text-[11px] text-neutral-500">
@@ -182,7 +183,7 @@ export default function WorkoutPlan() {
                         >
                           <span className="flex items-center gap-1.5">
                             <span className="text-amber-300/80">{warmupIndex + 1}.</span>
-                            {warmup.percent}%
+                            {formatPercent(warmup.percent)}
                           </span>
                           <span>
                             {formatWeight(warmupLoad(reference, warmup.percent))} × {warmup.reps}

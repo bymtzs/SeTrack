@@ -28,10 +28,10 @@ import {
 } from '../lib/stats';
 import {
   accentColor,
-  formatClock,
   formatDuration,
   formatInt,
   formatShortDate,
+  formatStopwatch,
   formatTime,
   formatWeekday,
   formatWeight,
@@ -60,6 +60,8 @@ export default function Dashboard() {
   const weekCount = sessionsThisWeek(sessions);
   const weekly = weeklySeries(sessions, 8);
   const weekRange = currentWeekRange();
+  // `weekRange.end` é o início da semana seguinte (limite exclusivo).
+  const weekRangeLabel = `${formatShortDate(weekRange.start)} a ${formatShortDate(weekRange.end - 86400000)}`;
   const weekSessions = sessionsInCurrentWeek(sessions);
   const weekGroups = weeklyMuscleGroups(sessions);
   const weekSets = weekGroups.reduce((acc, group) => acc + group.sets, 0);
@@ -104,7 +106,7 @@ export default function Dashboard() {
             </span>
             <span className="mt-0.5 block truncate text-[15px] font-semibold text-white">{active.workoutName}</span>
             <span className="block text-[12px] tabular-nums text-neutral-400">
-              {formatClock(now - active.startedAt)} ·{' '}
+              {formatStopwatch(now - active.startedAt)} ·{' '}
               {active.exercises.reduce((acc, ex) => acc + ex.sets.filter((s) => s.done).length, 0)} séries feitas
             </span>
           </span>
@@ -155,6 +157,10 @@ export default function Dashboard() {
                       if (!selectedQuick) return;
                       if (active) {
                         toast.show('Finalize o treino atual antes de iniciar outro.', 'error');
+                        return;
+                      }
+                      if (selectedQuick.exercises.length === 0) {
+                        toast.show('Adicione exercícios a este treino antes de iniciar.', 'error');
                         return;
                       }
                       startSession(selectedQuick);
@@ -369,6 +375,10 @@ export default function Dashboard() {
                           toast.show('Finalize o treino atual antes de iniciar outro.', 'error');
                           return;
                         }
+                        if (workout.exercises.length === 0) {
+                          toast.show('Adicione exercícios a este treino antes de iniciar.', 'error');
+                          return;
+                        }
                         startSession(workout);
                         toast.show(`Treino iniciado: ${workout.name}`);
                         navigate('/treino');
@@ -403,7 +413,7 @@ export default function Dashboard() {
         open={weekWorkoutsOpen}
         onClose={() => setWeekWorkoutsOpen(false)}
         title="Treinos concluídos"
-        description={`${formatShortDate(weekRange.start)} a ${formatShortDate(weekRange.end)} · ${weekSessions.length} ${weekSessions.length === 1 ? 'treino nesta semana' : 'treinos nesta semana'}`}
+        description={`${weekRangeLabel} · ${weekSessions.length} ${weekSessions.length === 1 ? 'treino nesta semana' : 'treinos nesta semana'}`}
         size="lg"
       >
         {weekSessions.length === 0 ? (
@@ -470,7 +480,7 @@ export default function Dashboard() {
         open={weekSetsOpen}
         onClose={() => setWeekSetsOpen(false)}
         title="Séries da semana"
-        description={`${formatShortDate(weekRange.start)} a ${formatShortDate(weekRange.end)} · séries efetivas concluídas`}
+        description={`${weekRangeLabel} · séries efetivas concluídas`}
         size="lg"
       >
         {weekGroups.length === 0 ? (

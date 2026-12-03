@@ -61,11 +61,13 @@ const axisProps = {
 
 export function LoadChart({
   data,
+  height = 210,
 }: {
   data: { label: string; maxWeight: number; fullDate: number }[];
+  height?: number;
 }) {
   return (
-    <ResponsiveContainer width="100%" height={210}>
+    <ResponsiveContainer width="100%" height={height}>
       <LineChart data={data} margin={{ top: 10, right: 8, left: -18, bottom: 0 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
         <XAxis dataKey="label" {...axisProps} minTickGap={18} />
@@ -85,9 +87,15 @@ export function LoadChart({
   );
 }
 
-export function RepsChart({ data }: { data: { label: string; totalReps: number; fullDate: number }[] }) {
+export function RepsChart({
+  data,
+  height = 190,
+}: {
+  data: { label: string; totalReps: number; fullDate: number }[];
+  height?: number;
+}) {
   return (
-    <ResponsiveContainer width="100%" height={190}>
+    <ResponsiveContainer width="100%" height={height}>
       <LineChart data={data} margin={{ top: 10, right: 8, left: -18, bottom: 0 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
         <XAxis dataKey="label" {...axisProps} minTickGap={18} />
@@ -106,9 +114,15 @@ export function RepsChart({ data }: { data: { label: string; totalReps: number; 
   );
 }
 
-export function VolumeChart({ data }: { data: { label: string; volume: number; fullDate: number }[] }) {
+export function VolumeChart({
+  data,
+  height = 190,
+}: {
+  data: { label: string; volume: number; fullDate: number }[];
+  height?: number;
+}) {
   return (
-    <ResponsiveContainer width="100%" height={190}>
+    <ResponsiveContainer width="100%" height={height}>
       <AreaChart data={data} margin={{ top: 10, right: 8, left: -12, bottom: 0 }}>
         <defs>
           <linearGradient id="volumeFill" x1="0" y1="0" x2="0" y2="1">

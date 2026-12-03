@@ -243,10 +243,10 @@ export default function Workouts() {
 
       {workouts.length > 0 ? (
         <Link
-          to="/evolucao"
+          to="/conta"
           className="flex items-center justify-between rounded-2xl border border-white/[0.06] bg-ink-900/60 px-4 py-3 text-[13px] text-neutral-400 transition-colors hover:border-white/[0.12] hover:text-white"
         >
-          <span>Compare cargas e acompanhe sua evolução por exercício</span>
+          <span>Acompanhe cargas e evolução na sua conta</span>
           <ArrowUpRight size={16} />
         </Link>
       ) : null}
